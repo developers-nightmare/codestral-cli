@@ -3,7 +3,7 @@
 A comprehensive suite of tools and integrations to use **Codestral** as an AI provider for coding assistance, compatible with GitHub Copilot CLI workflows.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.7+](https://img.shields.io/badge/python-3.7+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![Codestral](https://img.shields.io/badge/AI-Codestral-purple.svg)](https://codestral.mistral.ai/)
 
 ## 🌟 Features
@@ -19,6 +19,7 @@ A comprehensive suite of tools and integrations to use **Codestral** as an AI pr
 
 ### 1. Install Dependencies
 ```bash
+# Requires Python 3.11+
 pip install requests aiohttp
 ```
 
