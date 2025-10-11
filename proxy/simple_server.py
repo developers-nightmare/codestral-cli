@@ -4,7 +4,8 @@ Simple OpenAI-compatible proxy for Codestral
 """
 
 from http.server import HTTPServer, BaseHTTPRequestHandler
-import json,os
+import json
+import os
 import requests
 from datetime import datetime
 import uuid
@@ -16,7 +17,6 @@ class CodestralHandler(BaseHTTPRequestHandler):
         self.mistral_api_key = os.environ.get('MISTRAL_API_KEY')
         if not self.mistral_api_key:
             # Try to load from config file
-            import os
             config_path = os.path.expanduser('~/.codestral/config.json')
             if os.path.exists(config_path):
                 try:
@@ -59,11 +59,19 @@ class CodestralHandler(BaseHTTPRequestHandler):
     
     def do_POST(self):
         """Handle POST requests"""
-        content_length = int(self.headers['Content-Length'])
-        post_data = self.rfile.read(content_length)
+        # Safely get Content-Length (may be missing)
+        content_length_header = self.headers.get('Content-Length')
+        try:
+            content_length = int(content_length_header) if content_length_header is not None else 0
+        except ValueError:
+            content_length = 0
+
+        post_data = b""
+        if content_length > 0:
+            post_data = self.rfile.read(content_length)
         
         try:
-            data = json.loads(post_data.decode('utf-8'))
+            data = json.loads(post_data.decode('utf-8')) if post_data else {}
             
             if self.path == "/v1/chat/completions":
                 self.handle_chat_completions(data)
@@ -109,8 +117,8 @@ class CodestralHandler(BaseHTTPRequestHandler):
                 timeout=30
             )
             
-            if response.status_code != 200:
-                self.send_error_response(f"Codestral API error: {response.text}")
+            if not (200 <= response.status_code < 300):
+                self.send_error_response(f"Codestral API error: {response.status_code} {response.text}")
                 return
             
             result = response.json()
@@ -167,7 +175,7 @@ class CodestralHandler(BaseHTTPRequestHandler):
         self.send_header('Content-type', 'application/json')
         self.send_header('Access-Control-Allow-Origin', '*')
         self.end_headers()
-        self.wfile.write(json.dumps(data).encode())
+        self.wfile.write(json.dumps(data, ensure_ascii=False).encode('utf-8'))
     
     def send_error_response(self, message):
         """Send error response"""
@@ -199,7 +207,9 @@ def main():
     print("   • POST /v1/chat/completions")
     print("   • POST /v1/completions")
     print("   • GET  /v1/models")
-    print("🔑 Using Mistral API Key: 5BQ...NSZ")
+    # Do not print full API key to avoid accidental leakage; show masked state
+    key_present = bool(os.environ.get('MISTRAL_API_KEY'))
+    print(f"🔑 Using Mistral API Key: {'set' if key_present else 'not set'}")
     print("⚡ Ready to serve GitHub Copilot CLI!")
     print("Press Ctrl+C to stop the server")
     
