@@ -18,7 +18,7 @@
       "command": "python3",
       "args": ["/Users/momo/mcp-servers/codestral/server.py"],
       "env": {
-        "MISTRAL_API_KEY": "5BQ17NzEAmqc7Mi4IaQcSY9wvErv1NSZ"
+        "MISTRAL_API_KEY": <your_api_key>
       },
       "tools": ["codestral_complete", "codestral_fim"],
       "resources": []
