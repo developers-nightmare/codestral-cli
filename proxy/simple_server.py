@@ -4,7 +4,7 @@ Simple OpenAI-compatible proxy for Codestral
 """
 
 from http.server import HTTPServer, BaseHTTPRequestHandler
-import json
+import json,os
 import requests
 from datetime import datetime
 import uuid
