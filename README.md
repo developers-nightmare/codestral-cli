@@ -1,4 +1,4 @@
-# 🤖 Codestral AI Integration
+# 🤖 Codestral CLI
 
 A comprehensive suite of tools and integrations to use **Codestral** as an AI provider for coding assistance, compatible with GitHub Copilot CLI workflows.
 
