@@ -1,0 +1,3 @@
+"""
+Tests for Codestral CLI
+"""

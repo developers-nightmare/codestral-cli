@@ -11,7 +11,10 @@ from unittest.mock import patch, MagicMock
 # Add parent directory to path for imports
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from cli.main import CodestralCLI
+# Import from new modular structure
+from codestral_cli.core.cli import CodestralCLI
+from codestral_cli.core.client import CodestralClient
+from codestral_cli.core.config import ConfigManager
 
 
 class TestCodestralCLI:
@@ -19,21 +22,25 @@ class TestCodestralCLI:
 
     def setup_method(self):
         """Setup test fixtures"""
-        # Pass a test API key to avoid initialization errors
-        self.cli = CodestralCLI(api_key="test-api-key")
+        # Create a config with test API key
+        config = ConfigManager()
+        config.set("api_key", "test-api-key")
+        self.cli = CodestralCLI(config=config)
 
     def test_init(self):
         """Test CLI initialization"""
         # Test with environment variable
         with patch.dict(os.environ, {"MISTRAL_API_KEY": "test-key"}):
             cli = CodestralCLI()
-            assert cli.api_key == "test-key"
-            assert cli.base_url == "https://codestral.mistral.ai/v1"
-            assert cli.model == "codestral-latest"
+            assert cli.config.api_key == "test-key"
+            assert cli.config.base_url == "https://codestral.mistral.ai/v1"
+            assert cli.config.model == "codestral-latest"
 
         # Test with direct API key
-        cli_direct = CodestralCLI(api_key="direct-key")
-        assert cli_direct.api_key == "direct-key"
+        config_direct = ConfigManager()
+        config_direct.set("api_key", "direct-key")
+        cli_direct = CodestralCLI(config=config_direct)
+        assert cli_direct.config.api_key == "direct-key"
 
     @patch("requests.post")
     def test_chat_completion_success(self, mock_post):
@@ -52,9 +59,9 @@ class TestCodestralCLI:
         }
         mock_post.return_value = mock_response
 
-        # Test chat completion
+        # Test chat completion through client
         messages = [{"role": "user", "content": "Write a factorial function"}]
-        result = self.cli.chat_completion(messages)
+        result = self.cli.client.chat_completion(messages)
 
         # Assertions
         assert "factorial" in result
@@ -70,27 +77,29 @@ class TestCodestralCLI:
         mock_response.text = "Internal Server Error"
         mock_post.return_value = mock_response
 
-        # Test chat completion with error
-        messages = [{"role": "user", "content": "Test prompt"}]
-        result = self.cli.chat_completion(messages)
+        # Test chat completion with error - should raise APIError
+        from codestral_cli.core.exceptions import APIError
 
-        # Should return error message
-        assert "Error" in result
-        assert "500" in result or "Internal Server Error" in result
+        messages = [{"role": "user", "content": "Test prompt"}]
+
+        with pytest.raises(APIError):
+            self.cli.client.chat_completion(messages)
 
     @patch("requests.post")
     def test_chat_completion_timeout(self, mock_post):
         """Test timeout handling"""
         # Mock timeout exception
-        mock_post.side_effect = Exception("Timeout")
+        import requests
 
-        # Test chat completion with timeout
+        mock_post.side_effect = requests.exceptions.Timeout()
+
+        # Test chat completion with timeout - should raise NetworkError
+        from codestral_cli.core.exceptions import NetworkError
+
         messages = [{"role": "user", "content": "Test prompt"}]
-        result = self.cli.chat_completion(messages)
 
-        # Should return error message
-        assert "Error" in result
-        assert "Timeout" in result
+        with pytest.raises(NetworkError):
+            self.cli.client.chat_completion(messages)
 
     def test_chat_completion_parameters(self):
         """Test chat completion parameter handling"""
@@ -104,7 +113,7 @@ class TestCodestralCLI:
 
             # Test with custom parameters
             messages = [{"role": "user", "content": "test"}]
-            self.cli.chat_completion(messages, max_tokens=500, temperature=0.5)
+            self.cli.client.chat_completion(messages, max_tokens=500, temperature=0.5)
 
             # Check if parameters were passed correctly
             call_args = mock_post.call_args
@@ -116,7 +125,7 @@ class TestCodestralCLI:
 
     def test_print_banner(self, capsys):
         """Test banner printing"""
-        self.cli.print_banner()
+        self.cli.banner_printer.print_main_banner()
         captured = capsys.readouterr()
 
         assert "Codestral CLI" in captured.out
@@ -138,18 +147,15 @@ class TestCodestralCLI:
         mock_post.return_value = mock_response
 
         # Should exit without making API calls
-        self.cli.interactive_mode()
+        self.cli.run_interactive()
 
         # API should not be called since we exited immediately
         mock_post.assert_not_called()
 
     @patch("builtins.input")
     @patch("requests.post")
-    def test_interactive_mode_conversation(self, mock_post, mock_input):
-        """Test interactive mode conversation"""
-        # Mock user input: one question then exit
-        mock_input.side_effect = ["What is Python?", "exit"]
-
+    def test_single_prompt_mode(self, mock_post, mock_input):
+        """Test single prompt mode"""
         # Mock API response
         mock_response = MagicMock()
         mock_response.status_code = 200
@@ -158,21 +164,18 @@ class TestCodestralCLI:
         }
         mock_post.return_value = mock_response
 
-        # Run interactive mode
-        self.cli.interactive_mode()
+        # Run single prompt mode
+        self.cli.run_single_prompt("What is Python?")
 
         # Should make one API call
         mock_post.assert_called_once()
 
-        # Check that the conversation was built correctly
+        # Check that the message was sent correctly
         call_args = mock_post.call_args
         request_data = call_args[1]["json"]
         messages = request_data["messages"]
 
-        # The conversation includes both the user message and assistant response
-        # At the time of API call, only the user message exists
-        # After the response, it gets added to the conversation
-        assert len(messages) >= 1
+        assert len(messages) == 1
         assert messages[0]["role"] == "user"
         assert messages[0]["content"] == "What is Python?"
 
@@ -184,43 +187,107 @@ class TestCLIUtilities:
         """Test API key from environment variable"""
         with patch.dict(os.environ, {"MISTRAL_API_KEY": "env-key"}):
             cli = CodestralCLI()
-            assert cli.api_key == "env-key"
+            assert cli.config.api_key == "env-key"
 
-    def test_empty_prompt_handling(self):
-        """Test handling of empty prompts"""
-        cli = CodestralCLI(api_key="test-key")
+    def test_config_manager(self):
+        """Test configuration management"""
+        config = ConfigManager()
+        config.set("api_key", "test-key")
 
-        with patch("requests.post") as mock_post:
-            # Empty message should still make request
-            messages = [{"role": "user", "content": ""}]
-            cli.chat_completion(messages)
+        assert config.get("api_key") == "test-key"
+        assert config.model == "codestral-latest"
+        assert config.timeout == 60
 
-            mock_post.assert_called_once()
-
-    def test_long_conversation_handling(self):
+    def test_conversation_manager(self):
         """Test conversation history management"""
-        cli = CodestralCLI(api_key="test-key")
+        from codestral_cli.utils.conversation import ConversationManager
 
-        # This would test the conversation trimming logic
-        # Currently, the CLI trims to last 10 messages
-        conversation = []
-        for i in range(15):
-            conversation.extend(
-                [
-                    {"role": "user", "content": f"Question {i}"},
-                    {"role": "assistant", "content": f"Answer {i}"},
-                ]
-            )
+        conv_manager = ConversationManager(max_history=5)
 
-        # The actual trimming logic would need to be extracted
-        # to a separate method to test it properly
-        assert len(conversation) == 30  # 15 * 2 messages
+        # Add messages
+        for i in range(10):
+            conv_manager.add_message("user", f"Question {i}")
+            conv_manager.add_message("assistant", f"Answer {i}")
 
-        # Simulate trimming (like in interactive_mode)
-        if len(conversation) > 10:
-            conversation = conversation[-10:]
+        # Should be trimmed to max_history
+        conversation = conv_manager.get_conversation()
+        assert len(conversation) <= 10  # 5 pairs max
 
-        assert len(conversation) == 10
+    def test_file_handler(self):
+        """Test file handling utilities"""
+        from codestral_cli.utils.file_handler import FileHandler
+
+        # Test language detection
+        assert FileHandler.detect_language("test.py") == "Python"
+        assert FileHandler.detect_language("test.js") == "JavaScript"
+        assert FileHandler.detect_language("test.unknown") == "Text"
+
+    def test_tool_manager(self):
+        """Test tool system"""
+        config = ConfigManager()
+        config.set("api_key", "test-key")
+        client = CodestralClient(config=config)
+
+        from codestral_cli.tools.base import ToolManager
+
+        tool_manager = ToolManager(client)
+
+        # Check that tools are registered
+        tools = tool_manager.list_tools()
+        assert "analyze" in tools
+        assert "review" in tools
+        assert "commit" in tools
+
+    def test_loading_indicator(self):
+        """Test loading indicator"""
+        from codestral_cli.ui.loader import LoadingIndicator
+
+        loader = LoadingIndicator("Test message")
+        assert loader.message == "Test message"
+        assert not loader.is_running
+
+        # Test start/stop (basic functionality)
+        loader.start()
+        assert loader.is_running
+        loader.stop()
+        assert not loader.is_running
+
+
+class TestNewModularComponents:
+    """Test new modular components"""
+
+    def test_client_initialization(self):
+        """Test CodestralClient initialization"""
+        config = ConfigManager()
+        config.set("api_key", "test-key")
+
+        client = CodestralClient(config=config)
+        model_info = client.get_model_info()
+
+        assert model_info["model"] == "codestral-latest"
+        assert model_info["base_url"] == "https://codestral.mistral.ai/v1"
+
+    def test_banner_printer(self):
+        """Test banner printing utilities"""
+        from codestral_cli.ui.banner import BannerPrinter
+
+        # Test that methods exist and can be called
+        BannerPrinter.print_success("Test message")
+        BannerPrinter.print_error("Test error")
+        BannerPrinter.print_info("Test info")
+
+    def test_response_formatter(self):
+        """Test response formatting"""
+        from codestral_cli.ui.formatter import ResponseFormatter
+
+        test_text = "```python\nprint('hello')\n```"
+        formatted = ResponseFormatter.format_code_blocks(test_text)
+
+        assert "Code python" in formatted
+
+        # Test other formatting methods
+        formatted_response = ResponseFormatter.format_response("Test response")
+        assert "🤖 Test response" in formatted_response
 
 
 if __name__ == "__main__":
