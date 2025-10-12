@@ -9,13 +9,13 @@ class BannerPrinter:
     """Handles printing banners and help information"""
 
     @staticmethod
-    def print_main_banner(version: str = "2.0.0") -> None:
+    def print_main_banner(version: str = "2.0.0", model: str = "codestral-latest") -> None:
         """Print the main CLI banner"""
         print(
             f"""
 🚀 Codestral CLI v{version}
 💡 AI-powered coding assistant with enhanced tools
-🔗 Model: codestral-latest
+🔗 Model: {model}
 🛠️  Type 'help' for available commands
 {'─' * 60}"""
         )

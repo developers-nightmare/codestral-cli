@@ -1,6 +1,6 @@
 # 🤖 Codestral CLI
 
-A comprehensive suite of tools and integrations to use **Codestral** as an AI provider for coding assistance, compatible with GitHub Copilot CLI workflows.
+A powerful command-line interface for **Codestral** - Mistral's code generation AI model. Provides both direct CLI access and OpenAI-compatible proxy for universal integration.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
@@ -8,210 +8,133 @@ A comprehensive suite of tools and integrations to use **Codestral** as an AI pr
 
 ## 🌟 Features
 
-- 🎯 **Direct Codestral CLI** - GitHub Copilot-like interface for Codestral
-- 🌐 **OpenAI-Compatible Proxy** - Use Codestral with any OpenAI-compatible tool
-- 🔧 **Multiple Integration Methods** - Choose the best approach for your workflow
-- 💻 **Enhanced Coding Mode** - Optimized prompts for programming tasks
-- 🎨 **Interactive Experience** - Chat-like interface with conversation history
-- ⚡ **Production Ready** - Error handling, timeouts, and robust API integration
+- 🎯 **Interactive CLI** - GitHub Copilot-like experience for Codestral
+- 🌐 **OpenAI Proxy** - Use Codestral with any OpenAI-compatible tool
+- 💻 **Coding Tools** - Built-in tools for analysis, review, debugging
+- 🎨 **Rich Interface** - Beautiful terminal UI with loading animations
+- ⚡ **Fast & Reliable** - Optimized for developer productivity
 
 ## 🚀 Quick Start
 
-### 1. Install Dependencies
+### 1. Installation
 ```bash
-# Requires Python 3.11+
-pip install requests aiohttp
+git clone https://github.com/yourusername/codestral-cli.git
+cd codestral-cli
+pip install -r requirements.txt
 ```
 
 ### 2. Configure API Key
-Set your Mistral API key in the configuration files or as an environment variable:
+Get your API key from [Mistral Console](https://console.mistral.ai/) and set it:
 ```bash
-export MISTRAL_API_KEY="your-api-key-here"
+export MISTRAL_API_KEY="your-codestral-api-key"
 ```
 
-### 3. Choose Your Interface
+### 3. Usage
 
-#### Option A: Direct CLI (Recommended)
+#### Direct CLI
 ```bash
-# Make executable and install
-chmod +x cli/main.py
-ln -s $(pwd)/cli/main.py /usr/local/bin/codestral-cli
+# Interactive mode
+python3 main.py
 
-# Use it!
-codestral-cli                           # Interactive mode
-codestral-cli -p "Write a Python function to sort a list"
-codestral-cli -c "Create a REST API in Flask"
+# Single prompt
+python3 main.py -p "Write a Python function to sort a list"
+
+# Coding mode with enhanced prompts
+python3 main.py -c "Create a REST API with FastAPI"
 ```
 
-#### Option B: OpenAI-Compatible Proxy
+#### OpenAI-Compatible Proxy
 ```bash
-# Start the proxy server
+# Start proxy server
 python3 proxy/server.py
 
 # Use with any OpenAI-compatible tool
 export OPENAI_API_BASE="http://localhost:8080/v1"
 ```
 
-## 📁 Repository Structure
+## 🛠️ Built-in Tools
+
+The CLI includes powerful developer tools accessible via `/command`:
+
+- `/explain <command>` - Explain shell commands
+- `/suggest <task>` - Suggest commands for tasks  
+- `/review <file>` - Code review and feedback
+- `/analyze <file>` - Analyze code structure
+- `/commit` - Generate git commit messages
+- `/debug <error>` - Help debug errors
+- `/test <file>` - Generate unit tests
+- `/docs <code>` - Generate documentation
+
+## 📁 Project Structure
 
 ```
-codestral-ai-integration/
-├── cli/                    # Direct Codestral CLI
-│   └── main.py            # Main CLI application
-├── proxy/                 # OpenAI-compatible proxy server
-│   ├── server.py         # Async server (recommended)
-│   └── simple_server.py  # Simple HTTP server
-├── scripts/              # Utility scripts
-│   └── start-codestral-services.sh
-├── docs/                 # Documentation
-│   ├── Codestral_AI_Provider_Integration.md
-│   └── Codestral_Integration_Summary.md
-├── examples/             # Usage examples
-├── tests/               # Test files
-└── README.md           # This file
+codestral-cli/
+├── main.py                    # CLI entry point
+├── codestral_cli/            # Main package
+│   ├── core/                 # Core functionality
+│   │   ├── client.py        # API client
+│   │   ├── config.py        # Configuration
+│   │   └── cli.py           # CLI interface
+│   ├── tools/               # Developer tools
+│   ├── ui/                  # User interface
+│   └── utils/               # Utilities
+├── proxy/                   # OpenAI-compatible proxy
+│   ├── server.py           # Async server
+│   └── simple_server.py    # Simple HTTP server
+├── examples/               # Usage examples
+└── tests/                  # Test suite
 ```
 
-## 💡 Usage Examples
+## ⚙️ Configuration
 
-### Interactive Coding Session
-```bash
-codestral-cli
-# 👤 You: Write a Python decorator for timing functions
-# 🤖 Codestral: Here's a timing decorator...
+### Environment Variables
+- `MISTRAL_API_KEY` - Your Codestral API key (required)
+- `MISTRAL_MODEL` - Model to use (default: codestral-latest)
+- `MISTRAL_BASE_URL` - API base URL (default: https://codestral.mistral.ai/v1)
+
+### Config File
+Create `~/.codestral/config.json`:
+```json
+{
+  "model": "codestral-latest",
+  "max_tokens": 2000,
+  "temperature": 0.1,
+  "show_loader": true
+}
 ```
 
-### Single Prompt Mode
-```bash
-codestral-cli -p "Explain how async/await works in JavaScript"
-```
+## 🔗 Integration Examples
 
-### Enhanced Coding Mode
-```bash
-codestral-cli -c "Create a microservice with FastAPI and Docker"
-```
-
-### Using the Proxy Server
-```bash
-# Start server
-python3 proxy/server.py &
-
-# Test with curl
-curl -X POST http://localhost:8080/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -d '{"messages": [{"role": "user", "content": "Hello Codestral!"}]}'
-```
-
-## 🔧 Configuration
-
-### API Key Configuration
-The tools support multiple ways to configure your Mistral API key:
-
-1. **Environment Variable**: `MISTRAL_API_KEY=your-key`
-2. **Direct Configuration**: Edit the API key in the source files
-3. **Config File**: Create a `config.json` file (see examples/)
-
-### Model Configuration
-- **Default Model**: `codestral-latest`
-- **Endpoint**: `https://codestral.mistral.ai/v1`
-- **Supported Operations**: Chat completions, code completions, fill-in-the-middle
-
-## 🔀 Integration Options
-
-### With GitHub Copilot CLI
-Use the OpenAI proxy to integrate with GitHub Copilot CLI:
-
+### With VS Code
 ```bash
 # Start proxy
 python3 proxy/server.py &
 
-# Configure Copilot CLI to use local proxy (if supported)
-export OPENAI_API_BASE="http://localhost:8080/v1"
+# Configure VS Code to use local endpoint
+# Settings → OpenAI: Base URL → http://localhost:8080/v1
 ```
 
-### With VS Code
-Use the proxy server with VS Code extensions that support custom OpenAI endpoints.
-
-### With Other Tools
-Any tool that supports OpenAI-compatible APIs can use the proxy server.
-
-## 🛠️ Development
-
-### Running Tests
+### With curl
 ```bash
-python -m pytest tests/
-```
-
-### Code Quality
-```bash
-# Install development dependencies
-pip install black flake8 mypy
-
-# Format code
-black .
-
-# Lint code
-flake8 .
-
-# Type checking
-mypy .
+curl -X POST http://localhost:8080/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{"messages": [{"role": "user", "content": "Write a Python hello world"}]}'
 ```
 
 ## 🤝 Contributing
 
-We welcome contributions from all developers! See our [Contributing Guide](CONTRIBUTING.md) for details on how to get involved.
-
-### Ways to Contribute
-- 🐛 **Bug Reports** - Found an issue? Let us know!
-- ✨ **Feature Requests** - Have ideas for improvements?
-- 💻 **Code Contributions** - Submit PRs for fixes and features
-- 📚 **Documentation** - Help improve our docs
-- 🧪 **Testing** - Add tests and improve coverage
-- 🎨 **Examples** - Create usage examples and tutorials
-
-### Development Setup
-```bash
-# Clone the repository
-git clone https://github.com/yourusername/codestral-ai-integration.git
-cd codestral-ai-integration
-
-# Install development dependencies
-pip install -r requirements-dev.txt
-
-# Run tests
-python -m pytest
-
-# Start developing!
-```
-
-## 📊 Comparison with GitHub Copilot CLI
-
-| Feature | GitHub Copilot CLI | Codestral CLI | OpenAI Proxy |
-|---------|-------------------|---------------|--------------|
-| **AI Provider** | GitHub Copilot | Codestral | Codestral |
-| **Interactive Mode** | ✅ | ✅ | ✅ (via tools) |
-| **Direct Prompts** | ✅ | ✅ | ✅ |
-| **Coding Focus** | General | ⭐ Enhanced | Configurable |
-| **API Access** | GitHub | Direct Mistral | OpenAI-Compatible |
-| **Integration** | Native | Standalone | Universal |
+We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ## 📝 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License - see [LICENSE](LICENSE) for details.
 
 ## 🙏 Acknowledgments
 
 - **Mistral AI** for the excellent Codestral model
-- **GitHub** for the Copilot CLI inspiration
-- **OpenAI** for the API standard that enables easy integration
-
-## 🔗 Links
-
-- [Codestral by Mistral AI](https://codestral.mistral.ai/)
-- [GitHub Copilot CLI](https://github.com/github/copilot-cli)
-- [OpenAI API Documentation](https://platform.openai.com/docs/api-reference)
+- **OpenAI** for the API standard enabling easy integration
+- The open-source community for inspiration and tools
 
 ---
 
-**Made with ❤️ for the developer community**
-
-*Empowering developers with AI-assisted coding using Codestral*
+**Built for developers, by developers** ❤️

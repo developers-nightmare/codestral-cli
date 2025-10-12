@@ -22,6 +22,9 @@ class CodestralCLI:
     def __init__(
         self, api_key: Optional[str] = None, config: Optional[ConfigManager] = None
     ):
+        # Initialize banner printer first so it's available for error handling
+        self.banner_printer = BannerPrinter()
+        
         try:
             self.config = config or ConfigManager()
             if api_key:
@@ -32,7 +35,6 @@ class CodestralCLI:
             self.conversation_manager = ConversationManager(
                 max_history=self.config.conversation_history_limit
             )
-            self.banner_printer = BannerPrinter()
 
         except CodestralError as e:
             self.banner_printer.print_error("Initialization failed", str(e))
@@ -40,7 +42,7 @@ class CodestralCLI:
 
     def run_interactive(self) -> None:
         """Run in interactive mode"""
-        self.banner_printer.print_main_banner()
+        self.banner_printer.print_main_banner(model=self.config.model)
         self.banner_printer.print_welcome()
 
         while True:
@@ -86,7 +88,7 @@ class CodestralCLI:
 
     def run_single_prompt(self, prompt: str, max_tokens: Optional[int] = None) -> None:
         """Handle single prompt mode"""
-        self.banner_printer.print_main_banner()
+        self.banner_printer.print_main_banner(model=self.config.model)
 
         print(f"👤 Prompt: {prompt}")
         print("─" * 60)
@@ -103,7 +105,7 @@ class CodestralCLI:
 
     def run_code_mode(self, prompt: str) -> None:
         """Handle enhanced coding mode"""
-        self.banner_printer.print_main_banner()
+        self.banner_printer.print_main_banner(model=self.config.model)
 
         system_prompt = """You are Codestral, an expert coding assistant. You excel at:
 - Writing clean, efficient, and well-documented code
@@ -185,11 +187,10 @@ Always provide practical, executable code when possible with clear explanations.
                     return self.client.chat_completion(
                         messages,
                         max_tokens=max_tokens,
-                        show_loader=False,  # We're handling the loader here
                     )
             else:
                 return self.client.chat_completion(
-                    messages, max_tokens=max_tokens, show_loader=False
+                    messages, max_tokens=max_tokens
                 )
 
         except NetworkError as e:
