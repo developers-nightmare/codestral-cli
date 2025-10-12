@@ -25,12 +25,12 @@ class TestCodestralCLI:
     def test_init(self):
         """Test CLI initialization"""
         # Test with environment variable
-        with patch.dict(os.environ, {'MISTRAL_API_KEY': 'test-key'}):
+        with patch.dict(os.environ, {"MISTRAL_API_KEY": "test-key"}):
             cli = CodestralCLI()
-            assert cli.api_key == 'test-key'
+            assert cli.api_key == "test-key"
             assert cli.base_url == "https://codestral.mistral.ai/v1"
             assert cli.model == "codestral-latest"
-        
+
         # Test with direct API key
         cli_direct = CodestralCLI(api_key="direct-key")
         assert cli_direct.api_key == "direct-key"
@@ -189,7 +189,7 @@ class TestCLIUtilities:
     def test_empty_prompt_handling(self):
         """Test handling of empty prompts"""
         cli = CodestralCLI(api_key="test-key")
-        
+
         with patch("requests.post") as mock_post:
             # Empty message should still make request
             messages = [{"role": "user", "content": ""}]
@@ -200,7 +200,7 @@ class TestCLIUtilities:
     def test_long_conversation_handling(self):
         """Test conversation history management"""
         cli = CodestralCLI(api_key="test-key")
-        
+
         # This would test the conversation trimming logic
         # Currently, the CLI trims to last 10 messages
         conversation = []
