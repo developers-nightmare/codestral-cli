@@ -1,8 +1,6 @@
 #!/bin/bash
-"""
-Start Codestral Services
-Convenience script to start the proxy server and show usage information
-"""
+# Start Codestral Services
+# Convenience script to start the proxy server and show usage information
 
 echo "🚀 Starting Codestral Services"
 echo "═══════════════════════════════"
@@ -13,7 +11,7 @@ if curl -s http://localhost:8080/v1/models > /dev/null 2>&1; then
     echo "✅ Codestral proxy server is already running on port 8080"
 else
     echo "🌐 Starting Codestral proxy server..."
-    python3 ~/codestral-proxy/simple_server.py &
+    python3 proxy/simple_server.py &
     PROXY_PID=$!
     sleep 2
     

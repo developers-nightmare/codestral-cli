@@ -14,14 +14,14 @@ with open("requirements.txt", "r", encoding="utf-8") as fh:
     ]
 
 setup(
-    name="codestral-ai-integration",
+    name="codestral-cli",
     version="1.0.0",
     author="Codestral AI Integration Contributors",
-    author_email="your-email@example.com",
+    author_email="contributors@codestral-cli.dev",
     description="Comprehensive tools for integrating Codestral as an AI provider",
     long_description=long_description,
     long_description_content_type="text/markdown",
-    url="https://github.com/yourusername/codestral-ai-integration",
+    url="https://github.com/codestral-ai/codestral-cli",
     packages=find_packages(),
     classifiers=[
         "Development Status :: 4 - Beta",

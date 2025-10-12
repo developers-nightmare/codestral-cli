@@ -14,6 +14,13 @@ def example_cli_usage():
     """Examples of using the CLI programmatically"""
     from cli.main import CodestralCLI
 
+    # Check if API key is available before trying to initialize
+    import os
+    if not os.environ.get("MISTRAL_API_KEY"):
+        print("❌ MISTRAL_API_KEY not set. Please configure your API key first.")
+        print("   export MISTRAL_API_KEY='your-key-here'")
+        return
+
     # Initialize the CLI
     cli = CodestralCLI()
 

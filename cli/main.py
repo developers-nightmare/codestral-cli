@@ -12,20 +12,25 @@ from datetime import datetime
 
 
 class CodestralCLI:
-    def __init__(self):
-        # Get API key from environment variable or configuration
-        self.api_key = os.environ.get("MISTRAL_API_KEY")
-        if not self.api_key:
-            # Try to load from config file
-            config_path = os.path.expanduser("~/.codestral/config.json")
-            if os.path.exists(config_path):
-                try:
-                    with open(config_path, "r") as f:
-                        config = json.load(f)
-                        self.api_key = config.get("api_key")
-                except (json.JSONDecodeError, IOError):
-                    pass
+    def __init__(self, api_key=None):
+        # Allow API key to be passed directly (useful for testing)
+        if api_key:
+            self.api_key = api_key
+        else:
+            # Get API key from environment variable or configuration
+            self.api_key = os.environ.get("MISTRAL_API_KEY")
+            if not self.api_key:
+                # Try to load from config file
+                config_path = os.path.expanduser("~/.codestral/config.json")
+                if os.path.exists(config_path):
+                    try:
+                        with open(config_path, "r") as f:
+                            config = json.load(f)
+                            self.api_key = config.get("api_key")
+                    except (json.JSONDecodeError, IOError):
+                        pass
 
+        # Only exit if no API key found and not in testing mode
         if not self.api_key:
             print("❌ Error: Mistral API key not found!")
             print("Set it using one of these methods:")

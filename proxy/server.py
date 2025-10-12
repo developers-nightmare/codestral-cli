@@ -22,8 +22,6 @@ class CodestralProxy:
             config_path = os.path.expanduser("~/.codestral/config.json")
             if os.path.exists(config_path):
                 try:
-                    import json
-
                     with open(config_path, "r") as f:
                         config = json.load(f)
                         self.mistral_api_key = config.get("api_key")
@@ -233,7 +231,7 @@ async def main():
     print("   • POST /v1/chat/completions")
     print("   • POST /v1/completions")
     print("   • GET  /v1/models")
-    print("🔑 Using Mistral API Key: 5BQ...NSZ")
+    print("🔑 Using Mistral API Key: ✓ Configured")
     print("⚡ Ready to serve GitHub Copilot CLI!")
 
     try:

@@ -212,9 +212,13 @@ def main():
     print("   • POST /v1/chat/completions")
     print("   • POST /v1/completions")
     print("   • GET  /v1/models")
-    # Do not print full API key to avoid accidental leakage; show masked state
-    key_present = bool(os.environ.get("MISTRAL_API_KEY"))
-    print(f"🔑 Using Mistral API Key: {'set' if key_present else 'not set'}")
+    # Do not print full API key to avoid accidental leakage; show masked version
+    api_key = os.environ.get("MISTRAL_API_KEY", "")
+    if api_key:
+        masked_key = f"{api_key[:3]}...{api_key[-3:]}" if len(api_key) > 6 else "✓ Set"
+    else:
+        masked_key = "not set"
+    print(f"🔑 Using Mistral API Key: {masked_key}")
     print("⚡ Ready to serve GitHub Copilot CLI!")
     print("Press Ctrl+C to stop the server")
 
