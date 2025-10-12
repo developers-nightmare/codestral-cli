@@ -12,30 +12,30 @@ from ..utils.file_handler import FileHandler
 
 class CodeAnalyzer(BaseTool):
     """Analyze code files for structure, complexity, and issues"""
-    
+
     @property
     def name(self) -> str:
         return "analyze"
-    
+
     @property
     def description(self) -> str:
         return "Analyze a code file for structure, complexity, and potential issues"
-    
+
     @property
     def aliases(self) -> List[str]:
         return ["analyse"]
-    
+
     def execute(self, args: List[str]) -> str:
         self.validate_args(args, min_args=1)
-        
+
         file_path = args[0]
         if not os.path.exists(file_path):
             return f"❌ File not found: {file_path}"
-        
+
         try:
             content = FileHandler.read_file(file_path)
             language = FileHandler.detect_language(file_path)
-            
+
             prompt = f"""Analyze this {language} file ({file_path}):
 
 ```{language}
@@ -52,46 +52,48 @@ Provide a comprehensive analysis including:
 7. **Suggestions**: Specific improvements and optimizations
 
 Format the response with clear sections and actionable recommendations."""
-            
+
             return self.client.chat_completion([{"role": "user", "content": prompt}])
-        
+
         except Exception as e:
             return f"❌ Error analyzing file: {str(e)}"
 
 
 class CodeReviewer(BaseTool):
     """Review code and provide detailed feedback"""
-    
+
     @property
     def name(self) -> str:
         return "review"
-    
+
     @property
     def description(self) -> str:
         return "Perform detailed code review with feedback and suggestions"
-    
+
     def execute(self, args: List[str]) -> str:
         if args:
             # Review file
             file_path = args[0]
             if not os.path.exists(file_path):
                 return f"❌ File not found: {file_path}"
-            
+
             try:
                 content = FileHandler.read_file(file_path)
                 language = FileHandler.detect_language(file_path)
-                
+
                 return self._review_code(content, language, file_path)
             except Exception as e:
                 return f"❌ Error reading file: {str(e)}"
         else:
             return "❌ Please provide a file path to review"
-    
-    def _review_code(self, code: str, language: str = None, file_path: str = None) -> str:
+
+    def _review_code(
+        self, code: str, language: str = None, file_path: str = None
+    ) -> str:
         """Review provided code"""
         lang_hint = f" ({language})" if language else ""
         file_hint = f" from {file_path}" if file_path else ""
-        
+
         prompt = f"""Please conduct a thorough code review{lang_hint}{file_hint}:
 
 ```{language or 'text'}
@@ -131,36 +133,36 @@ Focus on these aspects:
    - Alternative approaches
 
 Provide actionable feedback with examples where helpful."""
-        
+
         return self.client.chat_completion([{"role": "user", "content": prompt}])
 
 
 class TestGenerator(BaseTool):
     """Generate unit tests for code"""
-    
+
     @property
     def name(self) -> str:
         return "test"
-    
+
     @property
     def description(self) -> str:
         return "Generate comprehensive unit tests for code"
-    
+
     @property
     def aliases(self) -> List[str]:
         return ["tests", "unittest"]
-    
+
     def execute(self, args: List[str]) -> str:
         self.validate_args(args, min_args=1)
-        
+
         file_path = args[0]
         if not os.path.exists(file_path):
             return f"❌ File not found: {file_path}"
-        
+
         try:
             content = FileHandler.read_file(file_path)
             language = FileHandler.detect_language(file_path)
-            
+
             prompt = f"""Generate comprehensive unit tests for this {language} code:
 
 ```{language}
@@ -183,34 +185,34 @@ Provide:
 - Instructions for running the tests
 
 Format as proper test file that can be saved and executed."""
-            
+
             return self.client.chat_completion([{"role": "user", "content": prompt}])
-        
+
         except Exception as e:
             return f"❌ Error generating tests: {str(e)}"
 
 
 class DocGenerator(BaseTool):
     """Generate documentation for code"""
-    
+
     @property
     def name(self) -> str:
         return "docs"
-    
+
     @property
     def description(self) -> str:
         return "Generate documentation for code functions and classes"
-    
+
     @property
     def aliases(self) -> List[str]:
         return ["doc", "documentation"]
-    
+
     def execute(self, args: List[str]) -> str:
         if not args:
             return "❌ Please provide either a file path or code snippet"
-        
+
         input_text = " ".join(args)
-        
+
         # Check if it's a file path
         if os.path.exists(input_text):
             try:
@@ -222,8 +224,10 @@ class DocGenerator(BaseTool):
         else:
             # Treat as code snippet
             return self._generate_docs_for_code(input_text)
-    
-    def _generate_docs_for_file(self, content: str, language: str, file_path: str) -> str:
+
+    def _generate_docs_for_file(
+        self, content: str, language: str, file_path: str
+    ) -> str:
         """Generate documentation for an entire file"""
         prompt = f"""Generate comprehensive documentation for this {language} file ({file_path}):
 
@@ -255,9 +259,9 @@ Create documentation that includes:
    - Best practices
 
 Format according to {language} documentation standards (JSDoc, pydoc, etc.)."""
-        
+
         return self.client.chat_completion([{"role": "user", "content": prompt}])
-    
+
     def _generate_docs_for_code(self, code: str) -> str:
         """Generate documentation for a code snippet"""
         prompt = f"""Generate documentation for this code snippet:
@@ -275,5 +279,5 @@ Provide:
 6. **Properly Formatted Docstring**: Ready to paste into code
 
 Make the documentation clear, comprehensive, and follow standard conventions."""
-        
+
         return self.client.chat_completion([{"role": "user", "content": prompt}])

@@ -9,26 +9,26 @@ from .base import BaseTool
 
 class CommandExplainer(BaseTool):
     """Explain shell commands in detail"""
-    
+
     @property
     def name(self) -> str:
         return "explain"
-    
+
     @property
     def description(self) -> str:
         return "Explain shell commands and their components"
-    
+
     @property
     def aliases(self) -> List[str]:
         return ["exp"]
-    
+
     def execute(self, args: List[str]) -> str:
         if not args:
             return "❌ Please provide a command to explain"
-        
+
         command = " ".join(args)
         return self._explain_command(command)
-    
+
     def _explain_command(self, command: str) -> str:
         """Explain a shell command in detail"""
         prompt = f"""Explain this shell command in comprehensive detail:
@@ -65,32 +65,32 @@ Please provide:
    - How to modify for different use cases
 
 Make the explanation clear for both beginners and experienced users."""
-        
+
         return self.client.chat_completion([{"role": "user", "content": prompt}])
 
 
 class CommandSuggester(BaseTool):
     """Suggest shell commands for accomplishing tasks"""
-    
+
     @property
     def name(self) -> str:
         return "suggest"
-    
+
     @property
     def description(self) -> str:
         return "Suggest shell commands to accomplish specific tasks"
-    
+
     @property
     def aliases(self) -> List[str]:
         return ["sug", "cmd"]
-    
+
     def execute(self, args: List[str]) -> str:
         if not args:
             return "❌ Please describe what task you want to accomplish"
-        
+
         task_description = " ".join(args)
         return self._suggest_commands(task_description)
-    
+
     def _suggest_commands(self, task: str) -> str:
         """Suggest commands for accomplishing a task"""
         prompt = f"""Suggest shell commands to accomplish this task:
@@ -134,5 +134,5 @@ Please provide:
    - Automation possibilities
 
 Focus on practical, tested solutions that work across common Unix/Linux systems."""
-        
+
         return self.client.chat_completion([{"role": "user", "content": prompt}])

@@ -4,7 +4,9 @@ Legacy entry point - redirects to new modular CLI
 """
 
 print("🔄 Redirecting to new modular Codestral CLI...")
-print("💡 The CLI has been upgraded! Use 'python3 main.py' or install with 'pip install -e .'")
+print(
+    "💡 The CLI has been upgraded! Use 'python3 main.py' or install with 'pip install -e .'"
+)
 
 import sys
 import os

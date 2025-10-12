@@ -9,19 +9,19 @@ from .base import BaseTool
 
 class ErrorDebugger(BaseTool):
     """Help debug errors and exceptions"""
-    
+
     @property
     def name(self) -> str:
         return "debug"
-    
+
     @property
     def description(self) -> str:
         return "Analyze and help debug error messages and exceptions"
-    
+
     @property
     def aliases(self) -> List[str]:
         return ["error", "bug"]
-    
+
     def execute(self, args: List[str]) -> str:
         if not args:
             return """❌ Please provide an error message to debug.
@@ -32,13 +32,15 @@ Examples:
   /debug "ImportError: No module named 'requests'"
   
 You can also include code context for better analysis."""
-        
+
         error_message = " ".join(args)
         return self._debug_error(error_message)
-    
-    def _debug_error(self, error_message: str, code_context: Optional[str] = None) -> str:
+
+    def _debug_error(
+        self, error_message: str, code_context: Optional[str] = None
+    ) -> str:
         """Debug an error message with optional context"""
-        
+
         context_part = ""
         if code_context:
             context_part = f"""
@@ -47,7 +49,7 @@ Code context:
 ```
 {code_context}
 ```"""
-        
+
         prompt = f"""Help debug this error and provide a comprehensive solution:
 
 Error message: 
@@ -88,5 +90,5 @@ Please provide:
    - Additional improvements to consider
 
 Provide practical, actionable solutions with clear examples."""
-        
+
         return self.client.chat_completion([{"role": "user", "content": prompt}])

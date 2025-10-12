@@ -11,41 +11,43 @@ from .exceptions import APIError, NetworkError, ValidationError
 
 class CodestralClient:
     """Core client for Codestral API interactions"""
-    
-    def __init__(self, api_key: Optional[str] = None, config: Optional[ConfigManager] = None):
+
+    def __init__(
+        self, api_key: Optional[str] = None, config: Optional[ConfigManager] = None
+    ):
         self.config = config or ConfigManager()
-        
+
         if api_key:
             self.config.set("api_key", api_key)
-        
+
         self.config.validate()
-    
+
     def chat_completion(
         self,
         messages: List[Dict[str, str]],
         max_tokens: Optional[int] = None,
         temperature: Optional[float] = None,
-        **kwargs
+        **kwargs,
     ) -> str:
         """
         Make a chat completion request to Codestral
-        
+
         Args:
             messages: List of message dictionaries with 'role' and 'content'
             max_tokens: Maximum tokens in response
             temperature: Sampling temperature
             **kwargs: Additional API parameters
-        
+
         Returns:
             Response content as string
-            
+
         Raises:
             APIError: If API request fails
             NetworkError: If network request fails
             ValidationError: If input validation fails
         """
         self._validate_messages(messages)
-        
+
         headers = {
             "Authorization": f"Bearer {self.config.api_key}",
             "Content-Type": "application/json",
@@ -58,7 +60,7 @@ class CodestralClient:
             "temperature": temperature or self.config.temperature,
             "top_p": kwargs.get("top_p", 0.95),
         }
-        
+
         # Add any additional parameters
         data.update({k: v for k, v in kwargs.items() if k not in data})
 
@@ -69,45 +71,51 @@ class CodestralClient:
                 json=data,
                 timeout=self.config.timeout,
             )
-            
+
             if response.status_code != 200:
                 raise APIError(
                     f"API request failed",
                     status_code=response.status_code,
-                    response_text=response.text
+                    response_text=response.text,
                 )
 
             result = response.json()
-            
+
             if "choices" not in result or not result["choices"]:
                 raise APIError("Invalid API response: no choices returned")
-            
+
             return result["choices"][0]["message"]["content"]
 
         except requests.exceptions.Timeout:
             raise NetworkError("Request timed out. Please try again.")
         except requests.exceptions.ConnectionError:
-            raise NetworkError("Connection error. Please check your internet connection.")
+            raise NetworkError(
+                "Connection error. Please check your internet connection."
+            )
         except requests.exceptions.RequestException as e:
             raise NetworkError(f"Network error: {str(e)}")
         except (KeyError, IndexError) as e:
             raise APIError(f"Invalid API response format: {str(e)}")
-    
+
     def _validate_messages(self, messages: List[Dict[str, str]]) -> None:
         """Validate message format"""
         if not messages:
             raise ValidationError("Messages list cannot be empty")
-        
+
         for i, message in enumerate(messages):
             if not isinstance(message, dict):
                 raise ValidationError(f"Message {i} must be a dictionary")
-            
+
             if "role" not in message or "content" not in message:
-                raise ValidationError(f"Message {i} must have 'role' and 'content' fields")
-            
+                raise ValidationError(
+                    f"Message {i} must have 'role' and 'content' fields"
+                )
+
             if message["role"] not in ["system", "user", "assistant"]:
-                raise ValidationError(f"Message {i} has invalid role: {message['role']}")
-    
+                raise ValidationError(
+                    f"Message {i} has invalid role: {message['role']}"
+                )
+
     def get_model_info(self) -> Dict[str, Any]:
         """Get information about the current model"""
         return {

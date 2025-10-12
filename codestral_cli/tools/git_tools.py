@@ -11,43 +11,51 @@ from .base import BaseTool
 
 class GitHelper(BaseTool):
     """General Git operations and advice"""
-    
+
     @property
     def name(self) -> str:
         return "git"
-    
+
     @property
     def description(self) -> str:
         return "Get help with Git commands and workflows"
-    
+
     def execute(self, args: List[str]) -> str:
         if not args:
             return self._get_git_status_advice()
-        
+
         query = " ".join(args)
         return self._get_git_advice(query)
-    
+
     def _get_git_status_advice(self) -> str:
         """Analyze current git status and provide advice"""
         try:
             # Get git status
             result = subprocess.run(
-                ['git', 'status', '--porcelain'], 
-                capture_output=True, text=True, cwd=os.getcwd()
+                ["git", "status", "--porcelain"],
+                capture_output=True,
+                text=True,
+                cwd=os.getcwd(),
             )
-            
+
             if result.returncode != 0:
                 return "❌ Not in a git repository or git not available"
-            
+
             status_output = result.stdout.strip()
-            
+
             # Get branch info
             branch_result = subprocess.run(
-                ['git', 'branch', '--show-current'], 
-                capture_output=True, text=True, cwd=os.getcwd()
+                ["git", "branch", "--show-current"],
+                capture_output=True,
+                text=True,
+                cwd=os.getcwd(),
             )
-            current_branch = branch_result.stdout.strip() if branch_result.returncode == 0 else "unknown"
-            
+            current_branch = (
+                branch_result.stdout.strip()
+                if branch_result.returncode == 0
+                else "unknown"
+            )
+
             prompt = f"""Analyze this Git repository status and provide helpful advice:
 
 Current branch: {current_branch}
@@ -62,14 +70,14 @@ Please provide:
 5. **Warnings**: Any potential issues to be aware of
 
 Make suggestions based on the current state and common Git workflows."""
-            
+
             return self.client.chat_completion([{"role": "user", "content": prompt}])
-            
+
         except FileNotFoundError:
             return "❌ Git not found. Please install git first."
         except Exception as e:
             return f"❌ Error getting git status: {str(e)}"
-    
+
     def _get_git_advice(self, query: str) -> str:
         """Get advice for specific git operations"""
         prompt = f"""Provide expert advice for this Git-related question or task:
@@ -85,29 +93,29 @@ Please provide:
 6. **Alternative Approaches**: Different ways to achieve the same goal
 
 Focus on practical, actionable advice with proper Git commands."""
-        
+
         return self.client.chat_completion([{"role": "user", "content": prompt}])
 
 
 class CommitMessageGenerator(BaseTool):
     """Generate conventional commit messages from git diff"""
-    
+
     @property
     def name(self) -> str:
         return "commit"
-    
+
     @property
     def description(self) -> str:
         return "Generate conventional commit messages from git diff"
-    
+
     @property
     def aliases(self) -> List[str]:
         return ["msg", "message"]
-    
+
     def execute(self, args: List[str]) -> str:
         # Try to get git diff
         diff_text = self._get_git_diff()
-        
+
         if not diff_text:
             return """❌ No changes found. Make sure you have:
 1. Made changes to tracked files
@@ -115,40 +123,41 @@ class CommitMessageGenerator(BaseTool):
 3. Are in a git repository
 
 💡 Try: git add . && codestral-cli /commit"""
-        
+
         return self._generate_commit_message(diff_text)
-    
+
     def _get_git_diff(self) -> Optional[str]:
         """Get git diff for staged or unstaged changes"""
         try:
             # Try staged changes first
             result = subprocess.run(
-                ['git', 'diff', '--cached'], 
-                capture_output=True, text=True, cwd=os.getcwd()
+                ["git", "diff", "--cached"],
+                capture_output=True,
+                text=True,
+                cwd=os.getcwd(),
             )
-            
+
             if result.returncode == 0 and result.stdout.strip():
                 return result.stdout
-            
+
             # Fallback to unstaged changes
             result = subprocess.run(
-                ['git', 'diff'], 
-                capture_output=True, text=True, cwd=os.getcwd()
+                ["git", "diff"], capture_output=True, text=True, cwd=os.getcwd()
             )
-            
+
             if result.returncode == 0:
                 return result.stdout
-                
+
         except FileNotFoundError:
             pass
-        
+
         return None
-    
+
     def _generate_commit_message(self, diff_text: str) -> str:
         """Generate commit message from diff"""
         # Truncate diff if too long
         truncated_diff = diff_text[:4000] if len(diff_text) > 4000 else diff_text
-        
+
         prompt = f"""Based on this git diff, generate a high-quality commit message following conventional commit format:
 
 ```diff
@@ -170,5 +179,5 @@ Examples:
 - refactor: simplify error handling logic
 
 Provide 2-3 commit message options, ranked by quality."""
-        
+
         return self.client.chat_completion([{"role": "user", "content": prompt}])

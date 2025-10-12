@@ -7,21 +7,24 @@ from typing import Optional
 
 class BannerPrinter:
     """Handles printing banners and help information"""
-    
+
     @staticmethod
     def print_main_banner(version: str = "2.0.0") -> None:
         """Print the main CLI banner"""
-        print(f"""
+        print(
+            f"""
 🚀 Codestral CLI v{version}
 💡 AI-powered coding assistant with enhanced tools
 🔗 Model: codestral-latest
 🛠️  Type 'help' for available commands
-{'─' * 60}""")
-    
+{'─' * 60}"""
+        )
+
     @staticmethod
     def print_help() -> None:
         """Print comprehensive help information"""
-        print("""
+        print(
+            """
 🛠️  Available Commands:
 
 📝 Basic Commands:
@@ -56,37 +59,38 @@ class BannerPrinter:
   
 ⚙️  Configuration:
   Set MISTRAL_API_KEY environment variable or create ~/.codestral/config.json
-  """)
-    
+  """
+        )
+
     @staticmethod
     def print_welcome() -> None:
         """Print welcome message for interactive mode"""
         print("💬 Interactive mode - Ask questions or use commands above")
         print("📝 Pro tip: Use /help <command> for detailed command help")
         print()
-    
+
     @staticmethod
     def print_goodbye() -> None:
         """Print goodbye message"""
         print("👋 Thanks for using Codestral CLI! Happy coding! 🚀")
-    
+
     @staticmethod
     def print_error(message: str, details: Optional[str] = None) -> None:
         """Print formatted error message"""
         print(f"❌ Error: {message}")
         if details:
             print(f"   Details: {details}")
-    
+
     @staticmethod
     def print_success(message: str) -> None:
         """Print formatted success message"""
         print(f"✅ {message}")
-    
+
     @staticmethod
     def print_info(message: str) -> None:
         """Print formatted info message"""
         print(f"ℹ️  {message}")
-    
+
     @staticmethod
     def print_warning(message: str) -> None:
         """Print formatted warning message"""

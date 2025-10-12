@@ -18,14 +18,14 @@ from pathlib import Path
 
 class LoadingIndicator:
     """Animated loading indicator for API calls"""
-    
+
     def __init__(self, message="🤖 Thinking"):
         self.message = message
         self.is_running = False
         self.thread = None
         self.spinners = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
         self.counter = 0
-    
+
     def _animate(self):
         """Animation loop for the loading indicator"""
         while self.is_running:
@@ -33,14 +33,14 @@ class LoadingIndicator:
             print(f"\r{spinner} {self.message}...", end="", flush=True)
             self.counter += 1
             time.sleep(0.1)
-    
+
     def start(self):
         """Start the loading animation"""
         self.is_running = True
         self.thread = threading.Thread(target=self._animate)
         self.thread.daemon = True
         self.thread.start()
-    
+
     def stop(self):
         """Stop the loading animation"""
         self.is_running = False
@@ -51,10 +51,10 @@ class LoadingIndicator:
 
 class CodestralTools:
     """Basic tools inspired by GitHub Copilot CLI and Gemini"""
-    
+
     def __init__(self, cli_instance):
         self.cli = cli_instance
-    
+
     def explain_command(self, command):
         """Explain a shell command"""
         prompt = f"""Explain this shell command in detail:
@@ -67,9 +67,9 @@ Please provide:
 3. Example output (if applicable)
 4. Any potential risks or considerations
 5. Alternative commands or variations"""
-        
+
         return self.cli.chat_completion([{"role": "user", "content": prompt}])
-    
+
     def suggest_command(self, task_description):
         """Suggest shell commands for a task"""
         prompt = f"""Suggest shell commands to accomplish this task:
@@ -83,9 +83,9 @@ Please provide:
 4. Alternative approaches if applicable
 
 Format as practical, copy-pasteable commands with explanations."""
-        
+
         return self.cli.chat_completion([{"role": "user", "content": prompt}])
-    
+
     def review_code(self, code, language=None):
         """Review code and provide feedback"""
         lang_hint = f" (Language: {language})" if language else ""
@@ -102,12 +102,14 @@ Focus on:
 4. Security implications
 5. Suggestions for improvement
 6. Readability and maintainability"""
-        
+
         return self.cli.chat_completion([{"role": "user", "content": prompt}])
-    
+
     def debug_error(self, error_message, code_context=None):
         """Help debug an error"""
-        context_part = f"\n\nCode context:\n```\n{code_context}\n```" if code_context else ""
+        context_part = (
+            f"\n\nCode context:\n```\n{code_context}\n```" if code_context else ""
+        )
         prompt = f"""Help debug this error:
 
 Error message: {error_message}{context_part}
@@ -118,30 +120,35 @@ Please provide:
 3. Step-by-step debugging approach
 4. Potential solutions
 5. How to prevent similar errors"""
-        
+
         return self.cli.chat_completion([{"role": "user", "content": prompt}])
-    
+
     def generate_commit_message(self, diff_text=None):
         """Generate a commit message based on git diff"""
         if not diff_text:
             try:
                 # Try to get git diff
-                result = subprocess.run(['git', 'diff', '--cached'], 
-                                      capture_output=True, text=True, cwd=os.getcwd())
+                result = subprocess.run(
+                    ["git", "diff", "--cached"],
+                    capture_output=True,
+                    text=True,
+                    cwd=os.getcwd(),
+                )
                 if result.returncode == 0 and result.stdout.strip():
                     diff_text = result.stdout
                 else:
                     # Fallback to unstaged changes
-                    result = subprocess.run(['git', 'diff'], 
-                                          capture_output=True, text=True, cwd=os.getcwd())
+                    result = subprocess.run(
+                        ["git", "diff"], capture_output=True, text=True, cwd=os.getcwd()
+                    )
                     if result.returncode == 0:
                         diff_text = result.stdout
             except FileNotFoundError:
                 return "❌ Git not found. Please install git or provide diff manually."
-        
+
         if not diff_text or not diff_text.strip():
             return "❌ No changes found. Stage your changes with 'git add' or provide diff manually."
-        
+
         prompt = f"""Based on this git diff, generate a concise and descriptive commit message:
 
 {diff_text[:2000]}  # Limiting diff size
@@ -156,20 +163,20 @@ Examples:
 - feat: add user authentication system  
 - fix: resolve memory leak in data processor
 - docs: update API documentation"""
-        
+
         return self.cli.chat_completion([{"role": "user", "content": prompt}])
-    
+
     def analyze_file(self, file_path):
         """Analyze a code file"""
         try:
-            with open(file_path, 'r', encoding='utf-8') as f:
+            with open(file_path, "r", encoding="utf-8") as f:
                 content = f.read()
         except Exception as e:
             return f"❌ Error reading file: {e}"
-        
+
         file_ext = Path(file_path).suffix.lower()
         language = self._detect_language(file_ext)
-        
+
         prompt = f"""Analyze this {language} file ({file_path}):
 
 ```
@@ -183,21 +190,38 @@ Provide:
 4. Potential improvements
 5. Dependencies or imports analysis
 6. Any issues or concerns"""
-        
+
         return self.cli.chat_completion([{"role": "user", "content": prompt}])
-    
+
     def _detect_language(self, file_ext):
         """Detect programming language from file extension"""
         ext_map = {
-            '.py': 'Python', '.js': 'JavaScript', '.ts': 'TypeScript',
-            '.java': 'Java', '.cpp': 'C++', '.c': 'C', '.cs': 'C#',
-            '.go': 'Go', '.rs': 'Rust', '.php': 'PHP', '.rb': 'Ruby',
-            '.swift': 'Swift', '.kt': 'Kotlin', '.scala': 'Scala',
-            '.html': 'HTML', '.css': 'CSS', '.scss': 'SCSS',
-            '.sql': 'SQL', '.sh': 'Shell', '.yml': 'YAML', '.yaml': 'YAML',
-            '.json': 'JSON', '.xml': 'XML', '.md': 'Markdown'
+            ".py": "Python",
+            ".js": "JavaScript",
+            ".ts": "TypeScript",
+            ".java": "Java",
+            ".cpp": "C++",
+            ".c": "C",
+            ".cs": "C#",
+            ".go": "Go",
+            ".rs": "Rust",
+            ".php": "PHP",
+            ".rb": "Ruby",
+            ".swift": "Swift",
+            ".kt": "Kotlin",
+            ".scala": "Scala",
+            ".html": "HTML",
+            ".css": "CSS",
+            ".scss": "SCSS",
+            ".sql": "SQL",
+            ".sh": "Shell",
+            ".yml": "YAML",
+            ".yaml": "YAML",
+            ".json": "JSON",
+            ".xml": "XML",
+            ".md": "Markdown",
         }
-        return ext_map.get(file_ext, 'Code')
+        return ext_map.get(file_ext, "Code")
 
 
 class CodestralCLI:
@@ -243,7 +267,8 @@ class CodestralCLI:
 
     def print_help(self):
         """Print help information"""
-        print("""
+        print(
+            """
 🛠️  Available Commands:
         
 📝 Basic Commands:
@@ -269,9 +294,12 @@ Examples:
   > /review myfile.py
   > /commit
   > How do I optimize this SQL query?
-""")
+"""
+        )
 
-    def chat_completion(self, messages, max_tokens=2000, temperature=0.1, show_loader=True):
+    def chat_completion(
+        self, messages, max_tokens=2000, temperature=0.1, show_loader=True
+    ):
         """Make a chat completion request to Codestral with optional loading indicator"""
         headers = {
             "Authorization": f"Bearer {self.api_key}",
@@ -291,14 +319,14 @@ Examples:
             if show_loader:
                 loader = LoadingIndicator("🤖 Codestral thinking")
                 loader.start()
-            
+
             response = requests.post(
                 f"{self.base_url}/chat/completions",
                 headers=headers,
                 json=data,
                 timeout=60,  # Increased timeout
             )
-            
+
             if loader:
                 loader.stop()
 
