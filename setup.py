@@ -46,7 +46,7 @@ setup(
     },
     entry_points={
         "console_scripts": [
-            "codestral-cli=cli.main:main",
+            "codestral-cli=codestral_cli.core.cli:main",
         ],
     },
     include_package_data=True,
