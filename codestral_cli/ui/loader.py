@@ -20,7 +20,7 @@ class LoadingIndicator:
         self.message = message
         self.spinner = spinner or self.SPINNER_DOTS
         self.is_running = False
-        self.thread = None
+        self.thread: Optional[threading.Thread] = None
         self.counter = 0
 
     def _animate(self) -> None:

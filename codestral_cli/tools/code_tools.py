@@ -4,7 +4,7 @@ Code-related tools for analysis, review, and generation
 
 import os
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 from .base import BaseTool
 from ..utils.file_handler import FileHandler
@@ -88,7 +88,7 @@ class CodeReviewer(BaseTool):
             return "❌ Please provide a file path to review"
 
     def _review_code(
-        self, code: str, language: str = None, file_path: str = None
+        self, code: str, language: Optional[str] = None, file_path: Optional[str] = None
     ) -> str:
         """Review provided code"""
         lang_hint = f" ({language})" if language else ""

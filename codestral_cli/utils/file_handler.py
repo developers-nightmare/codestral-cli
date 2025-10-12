@@ -99,7 +99,9 @@ class FileHandler:
                 except UnicodeDecodeError:
                     continue
 
-            raise UnicodeDecodeError("Could not decode file with any common encoding")
+            raise UnicodeDecodeError(
+                "utf-8", b"", 0, 1, "Could not decode file with any common encoding"
+            )
 
     @staticmethod
     def detect_language(file_path: str) -> str:
@@ -195,11 +197,12 @@ class FileHandler:
     @staticmethod
     def _format_size(size_bytes: int) -> str:
         """Format file size in human readable format"""
+        size_float = float(size_bytes)
         for unit in ["B", "KB", "MB", "GB"]:
-            if size_bytes < 1024:
-                return f"{size_bytes:.1f} {unit}"
-            size_bytes /= 1024
-        return f"{size_bytes:.1f} TB"
+            if size_float < 1024:
+                return f"{size_float:.1f} {unit}"
+            size_float /= 1024
+        return f"{size_float:.1f} TB"
 
     @staticmethod
     def _count_lines(file_path: str) -> Optional[int]:
