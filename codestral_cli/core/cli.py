@@ -231,89 +231,57 @@ Always provide practical, executable code when possible with clear explanations.
 def create_argument_parser() -> argparse.ArgumentParser:
     """Create and configure argument parser"""
     parser = argparse.ArgumentParser(
-        description="Codestral CLI - AI-powered coding assistant",
+        description="Codestral CLI - AI-powered coding assistant (like GitHub Copilot)",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
   codestral-cli                                    # Interactive mode
-  codestral-cli -p "Write a Python web scraper"   # Single prompt
-  codestral-cli -c "Create a REST API in Flask"   # Coding mode
-  codestral-cli --code "Debug this JavaScript"    # Coding mode
+  codestral-cli "Write a Python web scraper"      # Single prompt
   
-Available tools (use in interactive mode):
+Interactive commands:
   /explain <command>   - Explain shell commands
-  /suggest <task>      - Suggest commands for tasks  
   /review <file>       - Review code files
-  /analyze <file>      - Analyze code structure
   /commit              - Generate commit messages
   /debug <error>       - Help debug errors
-  /test <file>         - Generate unit tests
-  /docs <code>         - Generate documentation
         """,
     )
 
     parser.add_argument(
-        "-p", "--prompt", type=str, help="Single prompt to send to Codestral"
-    )
-
-    parser.add_argument(
-        "-c",
-        "--code",
-        type=str,
-        help="Coding-focused prompt with enhanced system instructions",
+        "prompt", 
+        nargs="?", 
+        help="Prompt to send to Codestral (if not provided, enters interactive mode)"
     )
 
     parser.add_argument(
         "--max-tokens",
         type=int,
-        help="Maximum tokens in response (overrides config)",
+        help="Maximum tokens in response"
     )
 
-    parser.add_argument(
-        "--no-loader", action="store_true", help="Disable loading animations"
-    )
-
-    parser.add_argument("--config", type=str, help="Path to custom config file")
-
-    parser.add_argument("--version", action="version", version="Codestral CLI 2.0.0")
+    parser.add_argument("--version", action="version", version="Codestral CLI 2.1.0")
 
     return parser
 
 
 def main() -> None:
-    """Main entry point"""
+    """Main entry point - Always use async mode for best experience"""
     parser = create_argument_parser()
     args = parser.parse_args()
 
     try:
-        # Handle config path
-        config = None
-        if args.config:
-            from pathlib import Path
-
-            config = ConfigManager(Path(args.config))
-        else:
-            config = ConfigManager()
-
-        # Handle loader setting
-        if args.no_loader:
-            config.set("show_loader", False)
-
-        # Initialize CLI
-        cli = CodestralCLI(config=config)
-
-        # Route to appropriate mode
-        if args.code:
-            cli.run_code_mode(args.code)
-        elif args.prompt:
-            cli.run_single_prompt(args.prompt, args.max_tokens)
-        else:
-            cli.run_interactive()
+        # Always use async mode with streaming (modern experience)
+        import asyncio
+        from .async_cli import run_async_cli
+        
+        asyncio.run(run_async_cli(
+            prompt=args.prompt,
+            max_tokens=args.max_tokens
+        ))
 
     except KeyboardInterrupt:
         print("\n👋 Goodbye!")
     except Exception as e:
-        print(f"❌ Fatal error: {e}")
+        print(f"❌ Error: {e}")
         sys.exit(1)
 
 

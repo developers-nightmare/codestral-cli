@@ -1,52 +1,108 @@
 # 🤖 Codestral CLI
 
-A powerful command-line interface for **Codestral** - Mistral's code generation AI model. Provides both direct CLI access and OpenAI-compatible proxy for universal integration.
+A GitHub Copilot-style terminal interface for **Codestral** - Mistral's code generation AI. Real-time streaming responses with beautiful terminal UI.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![Codestral](https://img.shields.io/badge/AI-Codestral-purple.svg)](https://codestral.mistral.ai/)
 
-## 🌟 Features
+## ✨ Features
 
-- 🎯 **Interactive CLI** - GitHub Copilot-like experience for Codestral
-- 🌐 **OpenAI Proxy** - Use Codestral with any OpenAI-compatible tool
-- 💻 **Coding Tools** - Built-in tools for analysis, review, debugging
-- 🎨 **Rich Interface** - Beautiful terminal UI with loading animations
-- ⚡ **Fast & Reliable** - Optimized for developer productivity
+- 💬 **Interactive Chat** - GitHub Copilot-like terminal experience  
+- ⚡ **Real-time Streaming** - See responses as they generate
+- 🎨 **Rich Terminal UI** - Beautiful formatting and live updates
+- 🛠️ **Developer Tools** - Built-in commands for code review, debugging
+- 🚀 **Fast & Modern** - Async architecture for responsive UX
 
 ## 🚀 Quick Start
 
-### 1. Installation
+### Installation
 ```bash
 git clone https://github.com/yourusername/codestral-cli.git
 cd codestral-cli
 pip install -r requirements.txt
 ```
 
-### 2. Configure API Key
-Get your API key from [Mistral Console](https://console.mistral.ai/) and set it:
+### Setup
 ```bash
-export MISTRAL_API_KEY="your-codestral-api-key"
+export MISTRAL_API_KEY="your-api-key"
 ```
 
-### 3. Usage
-
-#### Direct CLI
+### Usage
 ```bash
 # Interactive mode
-python3 main.py
+codestral-cli
 
-# Single prompt
-python3 main.py -p "Write a Python function to sort a list"
+# Single prompt  
+codestral-cli "Write a Python function to sort a list"
 
-# Coding mode with enhanced prompts
-python3 main.py -c "Create a REST API with FastAPI"
+# With token limit
+codestral-cli "Explain async Python" --max-tokens 500
 ```
 
-#### OpenAI-Compatible Proxy
+## 💻 Interactive Commands
+
+Once in interactive mode, use these commands:
+
 ```bash
-# Start proxy server
-python3 proxy/server.py
+# Basic commands
+help          # Show help
+clear         # Clear conversation  
+exit          # Quit
+
+# Developer tools  
+/explain ls -la       # Explain shell commands
+/review myfile.py     # Code review
+/commit               # Generate commit message
+/debug "error msg"    # Debug help
+```
+
+## ⚙️ Configuration
+
+Set your API key:
+```bash
+export MISTRAL_API_KEY="your-key-here"
+```
+
+Optional environment variables:
+```bash
+export MISTRAL_MODEL="codestral-latest"     # Default model
+export MISTRAL_BASE_URL="https://..."       # Custom endpoint
+```
+
+## 🎯 Examples
+
+### Code Generation
+```bash
+$ codestral-cli "Create a FastAPI hello world app"
+
+🤖 Codestral: Here's a simple FastAPI application:
+
+```python
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/")
+def read_root():
+    return {"Hello": "World"}
+```
+
+### Interactive Session
+```bash
+$ codestral-cli
+
+🚀 Codestral CLI  
+Type your message and press Enter. Use 'help' for commands.
+
+👤 You: How do I handle errors in Python?
+
+🤖 Codestral: [streaming response...]
+```
+
+## 📝 License
+
+MIT License - see [LICENSE](LICENSE) for details.
 
 # Use with any OpenAI-compatible tool
 export OPENAI_API_BASE="http://localhost:8080/v1"

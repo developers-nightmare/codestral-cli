@@ -15,10 +15,10 @@ with open("requirements.txt", "r", encoding="utf-8") as fh:
 
 setup(
     name="codestral-cli",
-    version="1.0.0",
+    version="2.1.0",  # Bumped for async support
     author="Codestral AI Integration Contributors",
     author_email="contributors@codestral-cli.dev",
-    description="Comprehensive tools for integrating Codestral as an AI provider",
+    description="AI-powered coding assistant with async streaming support",
     long_description=long_description,
     long_description_content_type="text/markdown",
     url="https://github.com/codestral-ai/codestral-cli",
