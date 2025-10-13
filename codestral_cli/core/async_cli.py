@@ -50,13 +50,16 @@ class AsyncCodestralCLI:
             sys.exit(1)
 
     def setup_signal_handlers(self):
-        """Handle Ctrl+C gracefully in async environment"""
+        """Handle Ctrl+C and other signals gracefully in async environment"""
         def signal_handler(sig, frame):
             print("\n👋 Goodbye!")
             self.running = False
-            # Don't exit immediately - let async cleanup happen
+            # Set a flag to break out of input loops
+            import sys
+            sys.exit(0)
         
         signal.signal(signal.SIGINT, signal_handler)
+        signal.signal(signal.SIGTERM, signal_handler)
 
     async def run_interactive(self) -> None:
         """Run in interactive mode with async streaming"""
@@ -64,59 +67,71 @@ class AsyncCodestralCLI:
         self.display.print_banner(self.config.model)
         self.display.print_welcome()
 
-        async with AsyncCodestralClient(self.config) as client:
-            # Initialize tool manager with async client
-            self.tool_manager = ToolManager(client)
-            
-            # Clear any persistent conversation history to start fresh
-            self.conversation_manager.clear_conversation()
+        try:
+            async with AsyncCodestralClient(self.config) as client:
+                # Initialize tool manager with async client
+                self.tool_manager = ToolManager(client)
+                
+                # Clear any persistent conversation history to start fresh
+                self.conversation_manager.clear_conversation()
 
-            while self.running:
-                try:
-                    # Get user input in a non-blocking way
-                    user_input = await asyncio.to_thread(
-                        self.display.get_user_input
-                    )
-                    
-                    if not user_input.strip():
-                        continue
-                    
-                    # Handle exit commands
-                    if user_input.lower() in ["exit", "quit", "bye"]:
-                        print("👋 Goodbye!")
-                        break
-                    
-                    # Handle special commands
-                    if user_input.lower() == "help":
-                        self.display.print_help()
-                        continue
-                    
-                    if user_input.lower() == "clear":
-                        self.conversation_manager.clear_conversation()
-                        self.display.print_success("Conversation cleared!")
-                        continue
-                    
-                    if user_input.lower() == "config":
-                        await self._show_config(client)
-                        continue
-                    
-                    # Handle tool commands
-                    if user_input.startswith("/"):
-                        command = user_input[1:].strip()
-                        if command == "help":
+                while self.running:
+                    try:
+                        # Get user input in a non-blocking way
+                        user_input = await asyncio.to_thread(
+                            self.display.get_user_input
+                        )
+                        
+                        if not user_input.strip():
+                            continue
+                        
+                        # Handle exit commands
+                        if user_input.lower() in ["exit", "quit", "bye", "q"]:
+                            print("👋 Goodbye!")
+                            self.running = False
+                            break
+                        
+                        # Handle special commands
+                        if user_input.lower() == "help":
                             self.display.print_help()
                             continue
-                        await self._handle_tool_command(user_input)
-                        continue
-                    
-                    # Regular conversation with streaming
-                    await self._handle_conversation_async(user_input, client)
-                    
-                except KeyboardInterrupt:
-                    print("\n👋 Goodbye!")
-                    break
-                except Exception as e:
-                    self.display.print_error("Unexpected error", str(e))
+                        
+                        if user_input.lower() == "clear":
+                            self.conversation_manager.clear_conversation()
+                            self.display.print_success("Conversation cleared!")
+                            continue
+                        
+                        if user_input.lower() == "config":
+                            await self._show_config(client)
+                            continue
+                        
+                        # Handle tool commands
+                        if user_input.startswith("/"):
+                            command = user_input[1:].strip()
+                            if command == "help":
+                                self.display.print_help()
+                                continue
+                            await self._handle_tool_command(user_input)
+                            continue
+                        
+                        # Regular conversation with streaming
+                        await self._handle_conversation_async(user_input, client)
+                        
+                    except KeyboardInterrupt:
+                        print("\n👋 Goodbye!")
+                        self.running = False
+                        break
+                    except EOFError:
+                        print("\n👋 Goodbye!")
+                        self.running = False
+                        break
+                    except Exception as e:
+                        self.display.print_error("Unexpected error", str(e))
+        
+        except KeyboardInterrupt:
+            print("\n👋 Goodbye!")
+        except Exception as e:
+            self.display.print_error("Fatal error", str(e))
 
     async def run_single_prompt(
         self, 
@@ -283,7 +298,7 @@ async def run_async_cli(
     prompt: Optional[str] = None,
     max_tokens: Optional[int] = None
 ):
-    """Run the async CLI - simplified interface"""
+    """Run the async CLI - simplified interface with proper exit handling"""
     try:
         config = ConfigManager()
         cli = AsyncCodestralCLI(config=config, use_rich=True)
@@ -295,6 +310,10 @@ async def run_async_cli(
             
     except KeyboardInterrupt:
         print("\n👋 Goodbye!")
+        sys.exit(0)
+    except EOFError:
+        print("\n👋 Goodbye!")
+        sys.exit(0)  
     except Exception as e:
         print(f"❌ Error: {e}")
         sys.exit(1)
