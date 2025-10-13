@@ -67,6 +67,9 @@ class AsyncCodestralCLI:
         async with AsyncCodestralClient(self.config) as client:
             # Initialize tool manager with async client
             self.tool_manager = ToolManager(client)
+            
+            # Clear any persistent conversation history to start fresh
+            self.conversation_manager.clear_conversation()
 
             while self.running:
                 try:
@@ -99,6 +102,10 @@ class AsyncCodestralCLI:
                     
                     # Handle tool commands
                     if user_input.startswith("/"):
+                        command = user_input[1:].strip()
+                        if command == "help":
+                            self.display.print_help()
+                            continue
                         await self._handle_tool_command(user_input)
                         continue
                     
@@ -207,6 +214,14 @@ Always provide practical, executable code when possible with clear explanations.
         
         # Get conversation context
         messages = self.conversation_manager.get_conversation()
+        
+        # Add a simple system message if this is the first interaction
+        if len(messages) == 1:
+            system_msg = {
+                "role": "system", 
+                "content": "You are Codestral, a helpful AI coding assistant. Respond naturally and helpfully to user questions about programming, code, and development."
+            }
+            messages.insert(0, system_msg)
         
         try:
             # Get streaming response

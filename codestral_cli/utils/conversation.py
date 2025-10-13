@@ -11,14 +11,15 @@ from pathlib import Path
 class ConversationManager:
     """Manages conversation history and context"""
 
-    def __init__(self, max_history: int = 10, save_history: bool = True):
+    def __init__(self, max_history: int = 10, save_history: bool = False):  # Default to False
         self.max_history = max_history
         self.save_history = save_history
         self.conversation: List[Dict[str, Any]] = []
         self.history_file = Path.home() / ".codestral" / "conversation_history.json"
 
-        if save_history:
-            self._load_history()
+        # Don't load history by default - start fresh each time
+        # if save_history:
+        #     self._load_history()
 
     def add_message(
         self, role: str, content: str, metadata: Optional[Dict] = None

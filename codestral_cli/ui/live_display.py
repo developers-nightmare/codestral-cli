@@ -185,11 +185,11 @@ Available Commands:
 
 Tool Commands:
   /explain <command>   - Explain shell commands
-  /suggest <task>      - Suggest commands for tasks  
   /review <file>       - Review code files
-  /analyze <file>      - Analyze code structure
   /commit              - Generate commit messages
   /debug <error>       - Help debug errors
+  /suggest <task>      - Suggest commands for tasks
+  /analyze <file>      - Analyze code structure
   /test <file>         - Generate unit tests
   /docs <code>         - Generate documentation
         """
