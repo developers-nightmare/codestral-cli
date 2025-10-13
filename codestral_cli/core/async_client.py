@@ -5,6 +5,8 @@ Modern async client for Codestral - Non-blocking I/O with streaming support
 import asyncio
 import aiohttp
 import json
+import ssl
+import certifi
 from typing import AsyncGenerator, Dict, Any, Optional, List
 from dataclasses import dataclass
 
@@ -30,7 +32,20 @@ class AsyncCodestralClient:
 
     async def __aenter__(self):
         """Async context manager entry"""
+        # Check for SSL bypass (for development/troubleshooting)
+        import os
+        if os.getenv('PYTHONHTTPSVERIFY', '1') == '0':
+            # Bypass SSL verification (not recommended for production)
+            ssl_context = False
+        else:
+            # Create SSL context for certificate verification
+            ssl_context = ssl.create_default_context(cafile=certifi.where())
+        
+        # Create connector with SSL context
+        connector = aiohttp.TCPConnector(ssl=ssl_context)
+        
         self.session = aiohttp.ClientSession(
+            connector=connector,
             timeout=aiohttp.ClientTimeout(total=self.config.timeout),
             headers={
                 "Authorization": f"Bearer {self.config.api_key}",
@@ -129,6 +144,17 @@ class AsyncCodestralClient:
                             
         except asyncio.TimeoutError:
             raise NetworkError("Request timed out. Please try again.")
+        except aiohttp.ClientSSLError as e:
+            raise NetworkError(
+                f"SSL certificate error: {str(e)}\n"
+                "Try: pip install --upgrade certifi\n"
+                "Or set environment variable: PYTHONHTTPSVERIFY=0 (not recommended for production)"
+            )
+        except aiohttp.ClientConnectorError as e:
+            raise NetworkError(
+                f"Connection error: {str(e)}\n"
+                "Check your internet connection and API endpoint"
+            )
         except aiohttp.ClientError as e:
             raise NetworkError(f"Network error: {str(e)}")
         except (KeyError, IndexError) as e:

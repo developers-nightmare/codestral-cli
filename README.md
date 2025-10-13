@@ -70,6 +70,22 @@ export MISTRAL_MODEL="codestral-latest"     # Default model
 export MISTRAL_BASE_URL="https://..."       # Custom endpoint
 ```
 
+### 🔒 SSL Certificate Issues
+
+If you encounter SSL certificate errors:
+
+```bash
+# Quick fix
+python3 fix_ssl.py
+
+# Manual fixes
+pip3 install --upgrade certifi
+export PYTHONHTTPSVERIFY=0  # Temporary bypass (not recommended)
+
+# macOS specific
+/Applications/Python\ 3.x/Install\ Certificates.command
+```
+
 ## 🎯 Examples
 
 ### Code Generation

@@ -135,7 +135,15 @@ class LiveStreamDisplay:
     def print_error(self, title: str, message: str):
         """Print error message"""
         if self.console:
-            self.console.print(f"[bold red]❌ {title}:[/bold red] {message}")
+            # Handle multiline error messages
+            if "\n" in message:
+                lines = message.split("\n")
+                self.console.print(f"[bold red]❌ {title}:[/bold red] {lines[0]}")
+                for line in lines[1:]:
+                    if line.strip():
+                        self.console.print(f"   [dim]{line}[/dim]")
+            else:
+                self.console.print(f"[bold red]❌ {title}:[/bold red] {message}")
         else:
             print(f"❌ {title}: {message}")
     
