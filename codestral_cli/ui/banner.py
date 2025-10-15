@@ -43,30 +43,57 @@ class BannerPrinter:
   /test <file>      - Generate tests for code
   /docs <code>      - Generate documentation
   
+🤖 Smart Features (Enhanced):
+  • Native Function Calling - Codestral AI selects tools automatically
+  • "review my code.py" → Automatically runs /review with function calling
+  • "debug this error: ..." → Automatically runs /debug with structured args
+  • "analyze main.py" → Automatically runs /analyze with proper parameters
+  • Streaming responses for real-time interactions
+  
+🔌 Plugin System:
+  /plugins          - List loaded plugins
+  /plugins info <name> - Show plugin information
+  /plugins reload <name> - Reload a plugin
+  
+🧠 AI Modules:
+  /modules          - List available AI modules
+  /modules test <name> - Test an AI module
+  
+⚡ Function Calling:
+  /function-calling - Show function calling status
+  /function-calling enable/disable - Toggle function calling
+  /function-calling test - Test function calling
+  /function-calling tools - List available tools
+  
 💻 Interactive Features:
-  Just type your question normally for general assistance
-  Conversation history is maintained automatically
-  Use Ctrl+C to interrupt long responses
-  
+  • Just type your question normally for general assistance
+  • AI automatically suggests and runs appropriate tools
+  • Modular architecture prevents breaking when adding features
+  • Conversation history is maintained automatically
+  • Use Ctrl+C to interrupt long responses
+
 🎨 Examples:
-  > /explain "find . -name '*.py' -exec grep -l 'import os' {} \\;"
-  > /suggest "deploy a Python app to AWS"
-  > /review myfile.py
-  > /commit
-  > How do I optimize this SQL query?
-  > /test calculator.py
-  > /docs "def fibonacci(n): return n if n <= 1 else fib(n-1) + fib(n-2)"
-  
+  > review my code.py                    # Auto-executes /review via function calling
+  > analyze main.py for bugs             # Auto-executes /analyze with structured args
+  > debug this error: ImportError...     # Auto-executes /debug with parsed error
+  > /explain "find . -name '*.py'"       # Manual tool usage
+  > /commit                              # Generate commit message
+  > How do I optimize this SQL query?    # General conversation with streaming
+  > /plugins                             # List available plugins
+  > /function-calling test               # Test enhanced features
+
 ⚙️  Configuration:
   Set MISTRAL_API_KEY environment variable or create ~/.codestral/config.json
-  """
+"""
         )
 
     @staticmethod
     def print_welcome() -> None:
         """Print welcome message for interactive mode"""
-        print("💬 Interactive mode - Ask questions or use commands above")
-        print("📝 Pro tip: Use /help <command> for detailed command help")
+        print("💬 Interactive mode with Enhanced Codestral Function Calling")
+        print("🚀 NEW: Native AI tool selection with streaming & structured arguments!")
+        print("📝 Pro tip: Say 'review code.py' or 'debug this error' for automatic execution")
+        print("⚡ Use /function-calling to manage enhanced features")
         print()
 
     @staticmethod

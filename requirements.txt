@@ -3,3 +3,6 @@ aiohttp>=3.8.0
 rich>=13.0.0
 certifi>=2023.0.0
 pathlib2>=2.3.7; python_version < '3.4'
+numpy>=1.21.0
+gensim>=4.0.0
+scikit-learn>=1.0.0

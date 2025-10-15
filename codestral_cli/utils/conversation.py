@@ -17,39 +17,46 @@ class ConversationManager:
         self.conversation: List[Dict[str, Any]] = []
         self.history_file = Path.home() / ".codestral" / "conversation_history.json"
 
-        # Don't load history by default - start fresh each time
-        # if save_history:
-        #     self._load_history()
-
     def add_message(
-        self, role: str, content: str, metadata: Optional[Dict] = None
+        self, 
+        role: str, 
+        content: str, 
+        tool_calls: Optional[List[Dict[str, Any]]] = None, 
+        tool_call_id: Optional[str] = None
     ) -> None:
         """
         Add a message to the conversation
-
-        Args:
-            role: Message role ('user', 'assistant', 'system')
-            content: Message content
-            metadata: Optional metadata (timestamp, tool used, etc.)
         """
+        # Validate user messages before adding to conversation
+        if role == "user":
+            if not content or not content.strip():
+                # Skip empty user messages
+                return
+            
+            # Skip messages that contain only punctuation/whitespace
+            cleaned_content = content.strip()
+            if not any(c.isalnum() for c in cleaned_content):
+                # Skip punctuation-only messages
+                return
+        
         message = {
             "role": role,
             "content": content,
             "timestamp": datetime.now().isoformat(),
         }
 
-        if metadata:
-            message.update(metadata)
+        if tool_calls:
+            message["tool_calls"] = tool_calls
+        
+        if tool_call_id:
+            message["tool_call_id"] = tool_call_id
 
         self.conversation.append(message)
 
-        # Trim conversation if it exceeds max history
         if len(self.conversation) > self.max_history:
-            # Keep system messages and trim user/assistant pairs
             system_msgs = [msg for msg in self.conversation if msg["role"] == "system"]
             other_msgs = [msg for msg in self.conversation if msg["role"] != "system"]
 
-            # Keep the most recent messages
             keep_count = self.max_history - len(system_msgs)
             if keep_count > 0:
                 other_msgs = other_msgs[-keep_count:]
@@ -59,23 +66,22 @@ class ConversationManager:
         if self.save_history:
             self._save_history()
 
-    def get_conversation(self, include_system: bool = True) -> List[Dict[str, str]]:
+    def get_conversation(self, include_system: bool = True) -> List[Dict[str, Any]]:
         """
         Get conversation formatted for API calls
-
-        Args:
-            include_system: Whether to include system messages
-
-        Returns:
-            List of messages formatted for API
         """
         messages = []
         for msg in self.conversation:
             if not include_system and msg["role"] == "system":
                 continue
 
-            # Only include role and content for API
-            messages.append({"role": msg["role"], "content": msg["content"]})
+            api_msg = {"role": msg["role"], "content": msg["content"]}
+            if "tool_calls" in msg:
+                api_msg["tool_calls"] = msg["tool_calls"]
+            if "tool_call_id" in msg:
+                api_msg["tool_call_id"] = msg["tool_call_id"]
+            
+            messages.append(api_msg)
 
         return messages
 
@@ -117,12 +123,6 @@ class ConversationManager:
     def export_conversation(self, file_path: Optional[str] = None) -> str:
         """
         Export conversation to a file
-
-        Args:
-            file_path: Optional path to save to, defaults to timestamped file
-
-        Returns:
-            Path to the exported file
         """
         if not file_path:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -142,9 +142,6 @@ class ConversationManager:
     def import_conversation(self, file_path: str) -> None:
         """
         Import conversation from a file
-
-        Args:
-            file_path: Path to the file to import
         """
         with open(file_path, "r", encoding="utf-8") as f:
             data = json.load(f)
@@ -162,7 +159,6 @@ class ConversationManager:
                     data = json.load(f)
                     self.conversation = data.get("conversation", [])
             except (json.JSONDecodeError, IOError):
-                # If history file is corrupted, start fresh
                 self.conversation = []
 
     def _save_history(self) -> None:
@@ -178,7 +174,6 @@ class ConversationManager:
             with open(self.history_file, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
         except IOError:
-            # Silently fail if we can't save history
             pass
 
     def search_conversation(
@@ -186,13 +181,6 @@ class ConversationManager:
     ) -> List[Dict[str, Any]]:
         """
         Search for messages containing a query string
-
-        Args:
-            query: String to search for
-            case_sensitive: Whether search should be case sensitive
-
-        Returns:
-            List of matching messages with context
         """
         results = []
         search_query = query if case_sensitive else query.lower()

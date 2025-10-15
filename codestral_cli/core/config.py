@@ -35,6 +35,7 @@ class ConfigManager:
             "temperature": self.DEFAULT_TEMPERATURE,
             "show_loader": True,
             "conversation_history_limit": 10,
+            "enable_autonomous_tools": False,
         }
 
         # Load from config file
@@ -57,6 +58,9 @@ class ConfigManager:
 
         if os.environ.get("MISTRAL_BASE_URL"):
             config["base_url"] = os.environ.get("MISTRAL_BASE_URL")
+
+        if os.environ.get("CODESTRAL_ENABLE_AUTONOMOUS_TOOLS"):
+            config["enable_autonomous_tools"] = os.environ.get("CODESTRAL_ENABLE_AUTONOMOUS_TOOLS").lower() in ["true", "1", "yes"]
 
         return config
 
@@ -121,3 +125,7 @@ class ConfigManager:
     @property
     def conversation_history_limit(self) -> int:
         return self._config.get("conversation_history_limit", 10)
+
+    @property
+    def enable_autonomous_tools(self) -> bool:
+        return self._config.get("enable_autonomous_tools", False)

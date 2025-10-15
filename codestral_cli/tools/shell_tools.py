@@ -19,6 +19,17 @@ class CommandExplainer(BaseTool):
         return "Explain shell commands and their components"
 
     @property
+    def arguments(self) -> List[dict]:
+        return [
+            {
+                "name": "command",
+                "type": "string",
+                "description": "The shell command to explain.",
+                "required": True,
+            }
+        ]
+
+    @property
     def aliases(self) -> List[str]:
         return ["exp"]
 
@@ -79,6 +90,17 @@ class CommandSuggester(BaseTool):
     @property
     def description(self) -> str:
         return "Suggest shell commands to accomplish specific tasks"
+
+    @property
+    def arguments(self) -> List[dict]:
+        return [
+            {
+                "name": "task",
+                "type": "string",
+                "description": "The task to accomplish.",
+                "required": True,
+            }
+        ]
 
     @property
     def aliases(self) -> List[str]:

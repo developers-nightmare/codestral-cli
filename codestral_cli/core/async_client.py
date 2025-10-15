@@ -8,16 +8,17 @@ import json
 import ssl
 import certifi
 from typing import AsyncGenerator, Dict, Any, Optional, List
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .config import ConfigManager
 from .exceptions import APIError, NetworkError, ValidationError
 
 
 @dataclass
-class StreamToken:
-    """Represents a streaming token with metadata"""
-    content: str
+class StreamEvent:
+    """Represents a generic event from the streaming API"""
+    event_type: str  # e.g., 'content', 'tool_call'
+    data: Any
     delta_time: float = 0.0
     token_count: int = 0
 
@@ -61,27 +62,27 @@ class AsyncCodestralClient:
 
     async def chat_completion_stream(
         self,
-        messages: List[Dict[str, str]], 
+        messages: List[Dict[str, str]],
+        tools: Optional[List[Dict[str, Any]]] = None,
         max_tokens: Optional[int] = None,
         temperature: Optional[float] = None,
         **kwargs
-    ) -> AsyncGenerator[StreamToken, None]:
+    ) -> AsyncGenerator[StreamEvent, None]:
         """
-        Stream chat completion tokens in real-time
+        Stream chat completion events in real-time
         
         Args:
             messages: List of message dictionaries
+            tools: Optional list of tool schemas for function calling
             max_tokens: Maximum tokens in response
             temperature: Sampling temperature
             **kwargs: Additional API parameters
             
         Yields:
-            StreamToken objects with content and metadata
+            StreamEvent objects with event type and data
             
         Raises:
-            APIError: If API request fails
-            NetworkError: If network request fails
-            ValidationError: If input validation fails
+            APIError, NetworkError, ValidationError
         """
         if not self.session:
             raise RuntimeError("Client not initialized. Use 'async with' pattern.")
@@ -93,17 +94,30 @@ class AsyncCodestralClient:
             "messages": messages,
             "max_tokens": max_tokens or self.config.max_tokens,
             "temperature": temperature or self.config.temperature,
-            "stream": True,  # Enable streaming
-            "top_p": kwargs.get("top_p", 0.95),
+            "stream": True,
         }
+
+        # Only add optional parameters if they exist
+        if kwargs.get("top_p"):
+            payload["top_p"] = kwargs["top_p"]
+        if tools:
+            payload["tools"] = tools
         
-        # Add any additional parameters
-        payload.update({k: v for k, v in kwargs.items() if k not in payload})
+        # Add other kwargs without overriding existing keys
+        for key, value in kwargs.items():
+            if key not in payload and key not in ["top_p"]:
+                payload[key] = value
+        
+        headers = {
+            "Authorization": f"Bearer {self.config.api_key}",
+            "Content-Type": "application/json",
+        }
         
         try:
             async with self.session.post(
                 f"{self.config.base_url}/chat/completions",
-                json=payload
+                json=payload,
+                headers=headers
             ) as response:
                 
                 if response.status != 200:
@@ -117,12 +131,11 @@ class AsyncCodestralClient:
                 token_count = 0
                 start_time = asyncio.get_event_loop().time()
                 
-                # Parse Server-Sent Events (SSE) manually
                 async for line in response.content:
                     line = line.decode('utf-8').strip()
                     
                     if line.startswith('data: '):
-                        data = line[6:]  # Remove 'data: ' prefix
+                        data = line[6:]
                         
                         if data == '[DONE]':
                             break
@@ -131,16 +144,26 @@ class AsyncCodestralClient:
                             parsed = json.loads(data)
                             if 'choices' in parsed and parsed['choices']:
                                 delta = parsed['choices'][0].get('delta', {})
-                                if 'content' in delta:
+                                current_time = asyncio.get_event_loop().time()
+
+                                if 'content' in delta and delta['content'] is not None:
                                     token_count += 1
-                                    current_time = asyncio.get_event_loop().time()
-                                    yield StreamToken(
-                                        content=delta['content'],
+                                    yield StreamEvent(
+                                        event_type='content',
+                                        data=delta['content'],
                                         delta_time=current_time - start_time,
                                         token_count=token_count
                                     )
+                                
+                                if 'tool_calls' in delta:
+                                    yield StreamEvent(
+                                        event_type='tool_call',
+                                        data=delta['tool_calls'],
+                                        delta_time=current_time - start_time
+                                    )
+
                         except json.JSONDecodeError:
-                            continue  # Skip invalid JSON lines
+                            continue
                             
         except asyncio.TimeoutError:
             raise NetworkError("Request timed out. Please try again.")
@@ -169,25 +192,17 @@ class AsyncCodestralClient:
     ) -> str:
         """
         Non-streaming chat completion (backward compatibility)
-        
-        Args:
-            messages: List of message dictionaries
-            max_tokens: Maximum tokens in response
-            temperature: Sampling temperature
-            **kwargs: Additional API parameters
-            
-        Returns:
-            Complete response as string
         """
         full_response = ""
-        async for token in self.chat_completion_stream(
-            messages, max_tokens, temperature, **kwargs
+        async for event in self.chat_completion_stream(
+            messages, max_tokens=max_tokens, temperature=temperature, **kwargs
         ):
-            full_response += token.content
+            if event.event_type == 'content':
+                full_response += event.data
         return full_response
 
     def _validate_messages(self, messages: List[Dict[str, str]]) -> None:
-        """Validate message format (same as sync client)"""
+        """Validate message format"""
         if not messages:
             raise ValidationError("Messages list cannot be empty")
 
@@ -200,10 +215,32 @@ class AsyncCodestralClient:
                     f"Message {i} must have 'role' and 'content' fields"
                 )
 
-            if message["role"] not in ["system", "user", "assistant"]:
+            valid_roles = ["system", "user", "assistant", "tool"]
+            if message["role"] not in valid_roles:
                 raise ValidationError(
-                    f"Message {i} has invalid role: {message['role']}"
+                    f"Message {i} has invalid role: {message['role']}. Valid roles: {valid_roles}"
                 )
+            
+            # Validate content is not empty for user messages
+            if message["role"] == "user":
+                content = message.get("content", "")
+                if not content or not content.strip():
+                    raise ValidationError(
+                        f"Message {i}: User message content cannot be empty"
+                    )
+                
+                # Check for minimum meaningful content
+                cleaned_content = content.strip()
+                if len(cleaned_content) < 1:
+                    raise ValidationError(
+                        f"Message {i}: User message too short"
+                    )
+                
+                # Check that content contains at least one alphanumeric character
+                if not any(c.isalnum() for c in cleaned_content):
+                    raise ValidationError(
+                        f"Message {i}: User message must contain at least some text or numbers"
+                    )
 
     def get_model_info(self) -> Dict[str, Any]:
         """Get information about the current model"""
@@ -212,5 +249,5 @@ class AsyncCodestralClient:
             "base_url": self.config.base_url,
             "max_tokens": self.config.max_tokens,
             "temperature": self.config.temperature,
-            "async": True,  # Distinguish from sync client
+            "async": True,
         }

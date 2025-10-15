@@ -115,6 +115,27 @@ class CodestralClient:
                 raise ValidationError(
                     f"Message {i} has invalid role: {message['role']}"
                 )
+            
+            # Validate content is not empty for user messages
+            if message["role"] == "user":
+                content = message.get("content", "")
+                if not content or not content.strip():
+                    raise ValidationError(
+                        f"Message {i}: User message content cannot be empty"
+                    )
+                
+                # Check for minimum meaningful content
+                cleaned_content = content.strip()
+                if len(cleaned_content) < 1:
+                    raise ValidationError(
+                        f"Message {i}: User message too short"
+                    )
+                
+                # Check that content contains at least one alphanumeric character
+                if not any(c.isalnum() for c in cleaned_content):
+                    raise ValidationError(
+                        f"Message {i}: User message must contain at least some text or numbers"
+                    )
 
     def get_model_info(self) -> Dict[str, Any]:
         """Get information about the current model"""

@@ -11,7 +11,8 @@ A modern GitHub Copilot-style terminal interface for **Codestral** - Mistral's c
 - 💬 **Interactive Chat** - GitHub Copilot-like terminal experience  
 - ⚡ **Real-time Streaming** - See responses as they generate, token by token
 - 🎨 **Rich Terminal UI** - Beautiful formatting with live updates and markdown support
-- 🛠️ **Developer Tools** - Built-in commands for code review, debugging, explanations
+- 🤖 **AI Function Calling** - Native Mistral function calling with automatic tool selection
+- 🛠️ **Smart Developer Tools** - AI-powered code review, debugging, analysis with 11+ tools
 - 🚀 **Async Architecture** - Non-blocking, responsive interface
 - 🔧 **Easy Setup** - One-command installation with automatic SSL handling
 
@@ -47,48 +48,77 @@ codestral-cli "Explain async Python" --max-tokens 500
 ```bash
 $ codestral-cli
 
-🚀 Codestral CLI (Async Mode)
-Model: codestral-latest • Streaming: ON • Rich UI: ON
+🚀 Codestral CLI (Function Calling Mode)
+Model: codestral-latest • Tools: 11 available • AI Selection: ON
 
-👤 You: How do I handle errors in Python?
+👤 You: Can you review my main.py file for security issues?
 
-╭─────────────────────────────── 🤖 Codestral ────────────────────────────────╮
-│ Error handling in Python is done using try-except blocks:                   │
-│                                                                              │
-│ ```python                                                                    │
-│ try:                                                                         │
-│     # Code that might raise an exception                                     │
-│     result = 10 / 0                                                          │
-│ except ZeroDivisionError:                                                    │
-│     print("Cannot divide by zero!")                                          │
-│ except Exception as e:                                                       │
-│     print(f"An error occurred: {e}")                                         │
-│ finally:                                                                     │
-│     print("This always executes")                                            │
-│ ```                                                                          │
-╰──────────────────────────── Tokens: 45 • Time: 1.2s ───────────────────────╯
+🤖 Codestral: I'll analyze your file for security concerns...
+[🔧 AI automatically calls: review(file_path="main.py", focus="security")]
 
-👤 You: /review app.py
-🤖 Codestral: [Reviews your code file...]
+✅ Security Review Complete:
+╭─ Code Review Results ─────────────────────────────────────────╮
+│ • No SQL injection vulnerabilities detected                   │
+│ • Input validation properly implemented                       │  
+│ • Authentication mechanisms secure                            │
+│ • Recommendation: Consider adding rate limiting               │
+╰───────────────────────────────── Tokens: 120 • Time: 2.1s ──╯
+
+👤 You: Debug this error: ImportError: No module named 'requests'
+
+🤖 Codestral: Let me help debug that import error...
+[🔧 AI automatically calls: debug(error_message="ImportError: No module named 'requests'")]
+
+✅ Debug Analysis:
+╭─ Error Diagnosis & Solution ──────────────────────────────────╮
+│ Issue: Missing dependency - requests module not installed     │
+│ Solution: pip install requests                                │
+│ Prevention: Add requests to requirements.txt                  │
+╰───────────────────────────────── Tokens: 85 • Time: 1.5s ───╯
+
+👤 You: What's the weather like?
+
+🤖 Codestral: I don't have access to weather data, but I can help with coding tasks!
+Try asking me to review code, debug errors, or explain commands.
 
 👤 You: exit
 👋 Goodbye!
 ```
 
-## 🛠️ Developer Tools
+## 🤖 AI-Powered Function Calling
 
-Built-in commands accessible with `/command`:
+Codestral CLI uses **Mistral AI's native function calling** to intelligently select and execute the right tools for your requests. Just speak naturally - the AI automatically chooses what to do!
 
-| Command | Description | Example |
-|---------|-------------|---------|
-| `/explain <cmd>` | Explain shell commands | `/explain docker run -it ubuntu` |
-| `/review <file>` | Code review and feedback | `/review src/main.py` |
-| `/commit` | Generate commit messages | `/commit` |
-| `/debug <error>` | Debug help | `/debug "ImportError: No module named 'requests'"` |
-| `/suggest <task>` | Suggest commands | `/suggest "deploy to AWS"` |
-| `/analyze <file>` | Code structure analysis | `/analyze package.json` |
-| `/test <file>` | Generate unit tests | `/test utils.py` |
-| `/docs <code>` | Generate documentation | `/docs "def hello(): return 'world'"` |
+### 🎯 How It Works
+1. **Natural Language**: "Review my code for bugs" 
+2. **AI Selection**: Codestral automatically calls `review(file="code.py", focus="bugs")`
+3. **Execution**: Tool runs and returns formatted results
+4. **Response**: See actionable insights immediately
+
+### 🛠️ Available Tools (AI Auto-Selected)
+
+| Tool | Purpose | Example Trigger |
+|------|---------|----------------|  
+| **`analyze`** | Code structure & complexity analysis | "Analyze main.py complexity" |
+| **`review`** | Detailed code review & feedback | "Review this file for security issues" |
+| **`test`** | Generate comprehensive unit tests | "Generate tests for utils.py" |
+| **`docs`** | Create documentation | "Document this function" |
+| **`debug`** | Analyze & fix errors | "Debug: ImportError: No module named 'x'" |
+| **`explain`** | Explain shell commands | "Explain 'docker run -it ubuntu'" |
+| **`suggest`** | Suggest commands for tasks | "How do I deploy to AWS?" |
+| **`commit`** | Generate commit messages | "Help me commit these changes" |
+| **`search`** | Find code patterns | "Find all database queries" |
+| **`git`** | Git workflow help | "Help with git merge conflicts" |
+
+### 💡 Function Calling vs Manual Commands
+```bash
+# Old way (still works)
+/review main.py --focus security
+
+# New AI way (preferred) 
+"Can you review main.py for security issues?"
+# → AI automatically calls review(file_path="main.py", focus="security")
+```
 
 ## ⚙️ Configuration
 

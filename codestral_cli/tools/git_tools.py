@@ -20,6 +20,17 @@ class GitHelper(BaseTool):
     def description(self) -> str:
         return "Get help with Git commands and workflows"
 
+    @property
+    def arguments(self) -> List[dict]:
+        return [
+            {
+                "name": "query",
+                "type": "string",
+                "description": "The Git-related question or task.",
+                "required": False,
+            }
+        ]
+
     def execute(self, args: List[str]) -> str:
         if not args:
             return self._get_git_status_advice()
@@ -107,6 +118,10 @@ class CommitMessageGenerator(BaseTool):
     @property
     def description(self) -> str:
         return "Generate conventional commit messages from git diff"
+
+    @property
+    def arguments(self) -> List[dict]:
+        return []
 
     @property
     def aliases(self) -> List[str]:

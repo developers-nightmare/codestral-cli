@@ -19,6 +19,23 @@ class ErrorDebugger(BaseTool):
         return "Analyze and help debug error messages and exceptions"
 
     @property
+    def arguments(self) -> List[dict]:
+        return [
+            {
+                "name": "error_message",
+                "type": "string",
+                "description": "The error message to debug.",
+                "required": True,
+            },
+            {
+                "name": "code_context",
+                "type": "string",
+                "description": "Optional code context related to the error.",
+                "required": False,
+            },
+        ]
+
+    @property
     def aliases(self) -> List[str]:
         return ["error", "bug"]
 

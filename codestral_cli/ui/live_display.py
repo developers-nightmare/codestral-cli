@@ -3,7 +3,7 @@ Live terminal display with rich UI and streaming support
 """
 
 import asyncio
-from typing import AsyncGenerator, Optional, Dict, Any
+from typing import AsyncGenerator, Optional, Dict, Any, Tuple, List
 
 try:
     from rich.console import Console
@@ -17,7 +17,7 @@ except ImportError:
     RICH_AVAILABLE = False
 
 from .formatter import ResponseFormatter
-from ..core.async_client import StreamToken
+from ..core.async_client import StreamEvent
 
 
 class LiveStreamDisplay:
@@ -52,38 +52,48 @@ class LiveStreamDisplay:
             print("Type your message and press Enter. Use 'help' for commands, 'exit' to quit.")
         print()
     
-    def get_user_input(self, prompt: str = "👤 You") -> str:
-        """Get user input with nice prompt"""
-        if self.console:
-            return self.console.input(f"[bold blue]{prompt}[/bold blue]: ")
-        else:
-            return input(f"{prompt}: ")
+    def get_user_input(self) -> str:
+        """Get user input with clean prompt (no duplication)"""
+        try:
+            if self.console:
+                # Simple clean input
+                return self.console.input("👤 You: ")
+            else:
+                # Standard input fallback
+                return input("👤 You: ")
+        except (KeyboardInterrupt, EOFError):
+            # Let the caller handle interrupts
+            raise
     
     async def stream_response(
         self, 
-        token_stream: AsyncGenerator[StreamToken, None],
+        event_stream: AsyncGenerator[StreamEvent, None],
         title: str = "🤖 Codestral"
-    ) -> str:
+    ) -> Tuple[str, List[Dict[str, Any]]]:
         """
         Display AI response with live streaming updates
         
         Args:
-            token_stream: Async generator yielding StreamToken objects
+            event_stream: Async generator yielding StreamEvent objects
             title: Display title for the response panel
             
         Returns:
-            Complete response text
+            A tuple of (complete response text, list of tool calls)
         """
         full_response = ""
+        tool_calls = []
         
         if self.console:
             # Rich live display with progress info
             with Live(console=self.console, refresh_per_second=10) as live:
-                async for token in token_stream:
-                    full_response += token.content
-                    
+                async for event in event_stream:
+                    if event.event_type == 'content':
+                        full_response += event.data
+                    elif event.event_type == 'tool_call':
+                        tool_calls.extend(event.data)
+
                     # Create status info
-                    status = f"Tokens: {token.token_count} • Time: {token.delta_time:.1f}s"
+                    status = f"Tokens: {event.token_count} • Time: {event.delta_time:.1f}s"
                     
                     # Update live display
                     if full_response.strip():
@@ -105,12 +115,15 @@ class LiveStreamDisplay:
         else:
             # Fallback: simple streaming without rich
             print(f"{title}: ", end="", flush=True)
-            async for token in token_stream:
-                full_response += token.content
-                print(token.content, end="", flush=True)
+            async for event in event_stream:
+                if event.event_type == 'content':
+                    full_response += event.data
+                    print(event.data, end="", flush=True)
+                elif event.event_type == 'tool_call':
+                    tool_calls.extend(event.data)
             print()  # New line at end
         
-        return full_response
+        return full_response, tool_calls
     
     async def show_thinking_indicator(
         self, 
@@ -228,21 +241,29 @@ class SimpleStreamDisplay:
         print("Type your message and press Enter. Use 'help' for commands, 'exit' to quit.")
         print()
     
-    def get_user_input(self, prompt: str = "👤 You") -> str:
-        return input(f"{prompt}: ")
+    def get_user_input(self) -> str:
+        """Get user input with simple prompt (fallback)"""
+        try:
+            return input("👤 You: ")
+        except (KeyboardInterrupt, EOFError):
+            raise
     
     async def stream_response(
         self, 
-        token_stream: AsyncGenerator[StreamToken, None],
+        event_stream: AsyncGenerator[StreamEvent, None],
         title: str = "🤖 Codestral"
-    ) -> str:
+    ) -> Tuple[str, List[Dict[str, Any]]]:
         print(f"{title}: ", end="", flush=True)
         full_response = ""
-        async for token in token_stream:
-            full_response += token.content
-            print(token.content, end="", flush=True)
+        tool_calls = []
+        async for event in event_stream:
+            if event.event_type == 'content':
+                full_response += event.data
+                print(event.data, end="", flush=True)
+            elif event.event_type == 'tool_call':
+                tool_calls.extend(event.data)
         print()  # New line
-        return full_response
+        return full_response, tool_calls
     
     async def show_thinking_indicator(self, message: str = "Thinking", duration: float = 1.0):
         print(f"{message}...")
